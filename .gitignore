@@ -1,0 +1,32 @@
+# Private team notes, role prompts and sharing archives
+/AGENTS.md
+/development-guide/
+/typing-tutor-master-prompt.md
+/development-guide*.zip
+/typing-tutor-development-kit*.zip
+
+# Flask instance data and local secrets
+/instance/
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+
+# SQLite databases, journals and write-ahead logs
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+
+# Python environments and generated files
+.venv/
+venv/
+/env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
