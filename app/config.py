@@ -8,6 +8,7 @@ PORT = 5000
 
 
 class Config:
+    DATABASE = PROJECT_ROOT / "instance" / "typing_tutor.sqlite3"
     DEBUG = False
     MAX_CONTENT_LENGTH = 128 * 1024
     SESSION_COOKIE_HTTPONLY = True
