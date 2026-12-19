@@ -2,7 +2,7 @@
 
 from flask import Flask
 
-from . import database
+from . import auth, database
 from .config import PROJECT_ROOT, Config
 
 
@@ -18,6 +18,7 @@ def create_app(test_config=None):
     if test_config is not None:
         app.config.update(test_config)
     database.init_app(app)
+    auth.init_app(app)
 
     @app.get("/")
     def index():

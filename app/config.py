@@ -1,8 +1,26 @@
 """Local defaults for the typing tutor."""
 
+import secrets
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
+
+
+def local_secret(instance_path):
+    """Reuse the installation's signing key without overwriting existing data."""
+    path = Path(instance_path) / "session.key"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        with path.open("xb") as stream:
+            stream.write(secrets.token_bytes(32))
+    except FileExistsError:
+        pass
+    key = path.read_bytes()
+    if len(key) != 32:
+        raise RuntimeError("Invalid local session key. Check the instance directory.")
+    return key
+
+
 HOST = "127.0.0.1"
 PORT = 5000
 
