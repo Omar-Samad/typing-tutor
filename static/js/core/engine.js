@@ -4,7 +4,9 @@ import { calculateStats } from "./scoring.js";
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 function validate({ result_id, activity, lesson_id, practice, parent_result_id, text, words, seed }) {
-  if (typeof result_id !== "string" || typeof activity !== "string" ||
+  if ((parent_result_id !== null && typeof parent_result_id !== "string") ||
+      (lesson_id !== null && typeof lesson_id !== "number") ||
+      typeof result_id !== "string" || typeof activity !== "string" ||
       typeof text !== "string" || !Array.isArray(words) || typeof seed !== "number") {
     throw new TypeError("Invalid engine configuration");
   }
@@ -19,7 +21,10 @@ function validate({ result_id, activity, lesson_id, practice, parent_result_id, 
     throw new RangeError("Activity and IDs do not match");
   }
   if (activity === "practice") {
-    if (text !== "" || !practice) throw new RangeError("Practice requires generated text");
+    if (!practice || typeof practice !== "object" || Array.isArray(practice)) {
+      throw new TypeError("Expected a practice settings object");
+    }
+    if (text !== "") throw new RangeError("Practice requires generated text");
   } else if (practice !== null || words.length || !/^[ -~]+$/.test(text)) {
     throw new RangeError("Expected a printable fixed exercise");
   }

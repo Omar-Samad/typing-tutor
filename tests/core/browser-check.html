@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Typing Tutor engine check</title>
+<h1>Typing Tutor engine check</h1>
+<output id="status">Checking the curriculum…</output>
+<script type="module">
+  const status = document.querySelector("#status");
+  async function read(path) {
+    const response = await fetch(path);
+    if (!response.ok) throw new Error(path + " returned " + response.status);
+    return response.json();
+  }
+  try {
+    const { checkCurriculum } = await import("./curriculum.mjs");
+    const lessons = await read("../../data/lessons.json");
+    const words = await read("../../data/words.json");
+    const { results, keys, drills } = checkCurriculum(lessons, words);
+    status.textContent = `Passed ${results.length} lessons, ${keys} keys and ${drills} drill checks.`;
+  } catch (error) {
+    status.textContent = "Failed — " + error.message;
+  }
+</script>
+</html>
