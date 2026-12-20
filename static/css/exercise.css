@@ -1,0 +1,38 @@
+#target{font:23px/1.9 ui-monospace,Consolas,monospace;color:var(--muted);padding:12px 6px;min-height:110px;height:clamp(125px,22vh,240px);overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;cursor:text;border-radius:6px;scrollbar-color:var(--soft) transparent}
+.good{color:var(--good)}
+.bad{color:var(--bad);text-decoration:underline;text-underline-offset:.16em;background:#ff646413}
+.current{position:relative}
+.current:before{content:"";position:absolute;left:-1px;top:0;bottom:0;width:2px;background:var(--accent)}
+#results:focus{outline:none}
+#results .row{margin-top:16px}
+@media(max-width:600px){#target{font-size:18px}}
+#settings .row{margin-bottom:18px;gap:8px}
+#settings button[aria-pressed=true]{font-weight:700}
+input[type=checkbox]{width:16px;height:16px;vertical-align:middle}
+#settings label{cursor:pointer}
+#exercise h1{overflow-wrap:anywhere}
+#exercise .stats{margin:16px 0}
+#exercise .stats>div{padding:14px 20px}
+#exercise .stats strong{margin-top:2px}
+#exercise #tip{margin:6px 0}
+.running #settings,.running #instructions,.running #tip{display:none}
+.running #exercise h1{font-size:24px}
+@media(max-height:900px){
+  body:has(#exercise) main{margin-top:18px}
+  #exercise .card{padding:16px}
+  #exercise #settings .row{margin-bottom:10px}
+  #exercise .stats>div{padding-block:9px}
+  #exercise .stats strong{font-size:24px}
+}
+@media(max-width:600px){
+  #exercise .stats>div{padding:8px}
+  #exercise .stats strong{font-size:17px}
+  #exercise .stats .label{font-size:12px}
+  #exercise .card{padding:12px}
+  #settings button{padding:7px 10px}
+  #exercise #target{min-height:97px}
+}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+#exercise #target{height:clamp(180px,31vh,400px)}
+.running #exercise #target{height:clamp(200px,42vh,540px)}
+#completion{margin:12px 0;color:var(--accent)}
