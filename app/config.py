@@ -26,6 +26,7 @@ PORT = 5000
 
 
 class Config:
+    LESSONS_PATH = PROJECT_ROOT / "data" / "lessons.json"
     DATABASE = PROJECT_ROOT / "instance" / "typing_tutor.sqlite3"
     DEBUG = False
     MAX_CONTENT_LENGTH = 128 * 1024
