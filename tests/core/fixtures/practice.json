@@ -1,0 +1,26 @@
+{
+  "words": [
+    { "id": "word_0001", "difficulty": "easy", "text": "kite" },
+    { "id": "word_0002", "difficulty": "medium", "text": "breeze" },
+    { "id": "word_0003", "difficulty": "hard", "text": "turbulence" }
+  ],
+  "sentences": [
+    { "id": "sentence_0001", "difficulty": "easy", "text": "The kite is red." },
+    { "id": "sentence_0002", "difficulty": "medium", "text": "We packed 2 kites for the trip." },
+    { "id": "sentence_0003", "difficulty": "medium", "text": "Don't let go of the string!" }
+  ],
+  "paragraphs": [
+    { "id": "paragraph_0001", "difficulty": "medium", "text": "A gust caught the kite. It rose above the trees." }
+  ],
+  "stories": [
+    {
+      "id": "story_0001",
+      "difficulty": "hard",
+      "title": "The Last Gust",
+      "paragraphs": [
+        "The wind dropped just as Mina reached the hill.",
+        "She waited until dusk. One last gust lifted her kite."
+      ]
+    }
+  ]
+}
