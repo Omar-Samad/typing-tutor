@@ -62,12 +62,31 @@ def validate_lessons(records):
 
 def init_app(app):
     try:
+        words = json.loads(Path(app.config["WORDS_PATH"]).read_text(encoding="utf-8"))
+        if (not isinstance(words, list) or not words or not all(
+                isinstance(word, str) and 1 <= len(word) <= 20 and word.isascii()
+                and word.isalpha() and word.islower() for word in words)
+                or len(set(words)) != len(words)):
+            raise ValueError("Expected unique lowercase English words")
+    except (OSError, ValueError, RecursionError) as exc:
+        app.logger.info("Word list unavailable: %s", exc)
+        words = None
+    app.extensions["words"] = words
+    try:
         records = json.loads(Path(app.config["LESSONS_PATH"]).read_text(encoding="utf-8"))
         validate_lessons(records)
     except (OSError, ValueError, RecursionError) as exc:
         app.logger.error("Curriculum unavailable: %s", exc)
         records = None
     app.extensions["lessons"] = records
+
+
+@routes.get("/words")
+def words():
+    items = current_app.extensions["words"]
+    if items is None:
+        return error(503, "storage_unavailable", "Practice words are temporarily unavailable.")
+    return {"data": {"words": items}}
 
 
 def completed_ids(user_id):
@@ -77,12 +96,16 @@ def completed_ids(user_id):
     )}
 
 
+def progress_data(user_id):
+    completed = completed_ids(user_id)
+    resume = next((n for n in range(1, 121) if n not in completed), None)
+    return {"completed_ids": sorted(completed), "completed_count": len(completed),
+            "total": 120, "resume_lesson_id": resume}
+
+
 @routes.get("/progress")
 def progress():
-    completed = completed_ids(session["user_id"])
-    resume = next((n for n in range(1, 121) if n not in completed), None)
-    return {"data": {"completed_ids": sorted(completed), "completed_count": len(completed),
-                     "total": 120, "resume_lesson_id": resume}}
+    return {"data": progress_data(session["user_id"])}
 
 
 @routes.get("/lessons")

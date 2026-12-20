@@ -54,6 +54,15 @@ def validate_keys(data):
     return counts
 
 
+def practice_alphabet(config):
+    alphabet = string.ascii_lowercase + " "
+    if config["numbers"]:
+        alphabet += string.digits
+    if config["punctuation"]:
+        alphabet += string.ascii_uppercase + "."
+    return alphabet
+
+
 def validate_practice(data, counts):
     require(data["lesson_id"] is None and data["passed"] is None, "activity")
     config = data["practice"]
@@ -61,12 +70,7 @@ def validate_practice(data, counts):
         "mode", "amount", "numbers", "punctuation"
     }, "practice")
     require(type(config["numbers"]) is bool and type(config["punctuation"]) is bool, "practice")
-    alphabet = string.ascii_lowercase + " "
-    if config["numbers"]:
-        alphabet += string.digits
-    if config["punctuation"]:
-        alphabet += string.ascii_uppercase + "."
-    require(set(counts) <= set(alphabet), "keys")
+    require(set(counts) <= set(practice_alphabet(config)), "keys")
     amount = config["amount"]
     if config["mode"] == "time":
         require(integer(amount, 5, 3600), "practice")
@@ -82,17 +86,24 @@ def validate_practice(data, counts):
                 and sum(counts[k] for k in string.digits) >= numeric, "keys")
 
 
-def validate_result(data, lessons):
-    if not isinstance(data, dict) or set(data) != FIELDS:
-        raise InvalidResult(None)
-    uid = data["result_id"]
-    require(isinstance(uid, str) and len(uid) == 36, "result_id")
+def validate_id(uid, field):
+    require(isinstance(uid, str) and len(uid) == 36, field)
     try:
         parsed = UUID(uid)
     except ValueError:
-        raise InvalidResult("result_id") from None
-    require(str(parsed) == uid and parsed.version == 4, "result_id")
-    require(data["parent_result_id"] is None, "parent_result_id")
+        raise InvalidResult(field) from None
+    require(str(parsed) == uid and parsed.version == 4, field)
+
+
+def validate_result(data, lessons):
+    if not isinstance(data, dict) or set(data) != FIELDS:
+        raise InvalidResult(None)
+    validate_id(data["result_id"], "result_id")
+    if data["activity"] == "adaptive":
+        validate_id(data["parent_result_id"], "parent_result_id")
+        require(data["parent_result_id"] != data["result_id"], "parent_result_id")
+    else:
+        require(data["parent_result_id"] is None, "parent_result_id")
     require(integer(data["elapsed_ms"], 1, 86_400_000), "elapsed_ms")
     for field in ("target_length", "total_attempts"):
         require(integer(data[field], 1), field)
@@ -103,7 +114,10 @@ def validate_result(data, lessons):
     require(data["final_correct"] + data["final_incorrect"] == data["target_length"], "target_length")
     require(data["correct_attempts"] + data["incorrect_attempts"] == data["total_attempts"], "total_attempts")
     counts = validate_keys(data)
-    if data["activity"] == "lesson":
+    if data["activity"] == "adaptive":
+        require(all(data[k] is None for k in ("lesson_id", "practice", "passed")), "activity")
+        require(10 <= data["target_length"] <= 60, "target_length")
+    elif data["activity"] == "lesson":
         require(data["practice"] is None, "practice")
         require(integer(data["lesson_id"], 1, 120), "lesson_id")
         text = lessons[data["lesson_id"] - 1]["text"]

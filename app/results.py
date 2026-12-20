@@ -5,7 +5,7 @@ from flask import Blueprint, current_app, g, session
 from .auth import api, error
 from .database import transaction
 from .lessons import completed_ids
-from .result_validation import InvalidResult, scores, validate_result
+from .result_validation import InvalidResult, practice_alphabet, scores, validate_result
 
 routes = Blueprint("results", __name__)
 api.register_blueprint(routes)
@@ -34,11 +34,11 @@ def insert_attempt(db, user_id, data):
                   numbers=config.get("numbers"), punctuation=config.get("punctuation"))
     cursor = db.execute(
         """INSERT INTO attempts (
-            user_id, result_id, activity, lesson_id, mode, amount, numbers, punctuation,
+            user_id, result_id, activity, parent_result_id, lesson_id, mode, amount, numbers, punctuation,
             elapsed_ms, target_length, final_correct, final_incorrect,
             correct_attempts, incorrect_attempts, passed
         ) VALUES (
-            :user_id, :result_id, :activity, :lesson_id, :mode, :amount, :numbers, :punctuation,
+            :user_id, :result_id, :activity, :parent_result_id, :lesson_id, :mode, :amount, :numbers, :punctuation,
             :elapsed_ms, :target_length, :final_correct, :final_incorrect,
             :correct_attempts, :incorrect_attempts, :passed
         )""", params)
@@ -61,6 +61,38 @@ def matches(db, row, data):
     return [dict(key) for key in keys] == data["keys"]
 
 
+def adaptive_error(db, user_id, data, lessons):
+    parent = db.execute(
+        "SELECT * FROM attempts WHERE user_id = ? AND result_id = ?",
+        (user_id, data["parent_result_id"]),
+    ).fetchone()
+    if parent is None:
+        return error(404, "not_found", "Source result not found.")
+    if parent["activity"] == "adaptive":
+        return error(422, "invalid_result", "Select a lesson or practice result.", "parent_result_id")
+    if parent["activity"] == "lesson":
+        if lessons is None:
+            return error(503, "storage_unavailable", "Lessons are temporarily unavailable.")
+        allowed = lessons[parent["lesson_id"] - 1]["allowed_keys"]
+    else:
+        allowed = practice_alphabet(parent)
+
+    keys = {item["key"] for item in data["keys"]}
+    if not keys.issubset(allowed):
+        return error(422, "invalid_result", "Exercise includes unsupported keys.", "keys")
+    candidates = db.execute(
+        """SELECT expected_key FROM attempt_keys
+           WHERE attempt_id = ? AND correct + incorrect >= 5
+             AND correct * 10 < (correct + incorrect) * 9
+           ORDER BY 1.0 * correct / (correct + incorrect), incorrect DESC, expected_key""",
+        (parent["id"],),
+    )
+    targets = [row[0] for row in candidates if row[0] in allowed][:3]
+    if not targets or not keys.issuperset(targets):
+        return error(422, "invalid_result", "Exercise must target eligible weak keys.", "keys")
+    return None
+
+
 @routes.post("/results")
 def save_result():
     data = g.body
@@ -81,6 +113,10 @@ def save_result():
         ).fetchone()
         created = row is None
         if created:
+            if data["activity"] == "adaptive":
+                failure = adaptive_error(db, user_id, data, lessons)
+                if failure is not None:
+                    return failure
             row = insert_attempt(db, user_id, data)
         elif not matches(db, row, data):
             return error(409, "result_conflict", "That result ID has already been used.")
