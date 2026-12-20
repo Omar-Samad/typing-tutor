@@ -1,5 +1,6 @@
 import { generatePractice } from "./practice.js";
 import { calculateStats } from "./scoring.js";
+import { passageWords, validateExpanded } from "./content-selection.js";
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
@@ -24,7 +25,8 @@ function validate({ result_id, activity, lesson_id, practice, parent_result_id, 
     if (!practice || typeof practice !== "object" || Array.isArray(practice)) {
       throw new TypeError("Expected a practice settings object");
     }
-    if (text !== "") throw new RangeError("Practice requires generated text");
+    if (Object.hasOwn(practice, "content_type")) validateExpanded(practice, text, words);
+    else if (text !== "") throw new RangeError("Practice requires generated text");
   } else if (practice !== null || words.length || !/^[ -~]+$/.test(text)) {
     throw new RangeError("Expected a printable fixed exercise");
   }
@@ -36,6 +38,10 @@ export function createEngine(config) {
   const practice = config.practice && Object.freeze({ ...config.practice });
   const duration = practice?.mode === "time" ? practice.amount * 1000 : null;
   let { text, seed } = config;
+  const authored = Boolean(practice?.content_type && practice.content_type !== "words");
+  const localOnly = authored && practice.mode === "words";
+  const source = text;
+  if (localOnly) text = passageWords([source], practice.amount);
   let words = [...config.words];
   let typed = "";
   let status = "ready";
@@ -48,12 +54,14 @@ export function createEngine(config) {
   const counts = { final_correct: 0, final_incorrect: 0, correct_attempts: 0, incorrect_attempts: 0 };
 
   function appendChunk() {
-    const chunk = generatePractice(practice, words, seed);
+    const { mode, amount, numbers, punctuation } = practice;
+    const settings = practice.content_type ? { mode, amount, numbers, punctuation } : practice;
+    const chunk = generatePractice(settings, words, seed);
     text += (text ? " " : "") + chunk.text;
     seed = chunk.seed;
     remainingWords += 50;
   }
-  if (practice) appendChunk();
+  if (practice && !authored) appendChunk();
 
   function getState() {
     return Object.freeze({
@@ -88,7 +96,9 @@ export function createEngine(config) {
     counts[correct ? "final_correct" : "final_incorrect"]++;
     typed += key;
     if (duration !== null) {
-      if (expected === " " && --remainingWords < 10) appendChunk();
+      if (authored) {
+        if (text.length - typed.length < 40) text += " " + source;
+      } else if (expected === " " && --remainingWords < 10) appendChunk();
     } else if (typed.length === text.length) finish();
   }
 
@@ -96,7 +106,7 @@ export function createEngine(config) {
     if (!typed.length) return;
     const expected = text[typed.length - 1];
     counts[typed.at(-1) === expected ? "final_correct" : "final_incorrect"]--;
-    if (duration !== null && expected === " ") remainingWords++;
+    if (duration !== null && !authored && expected === " ") remainingWords++;
     typed = typed.slice(0, -1);
   }
 
@@ -135,5 +145,9 @@ export function createEngine(config) {
     result = null;
   }
 
-  return { getState, dispatch, getResult: () => result, dispose };
+  return {
+    getState, dispatch, dispose,
+    getResult: () => localOnly ? null : result,
+    getLocalResult: () => result,
+  };
 }

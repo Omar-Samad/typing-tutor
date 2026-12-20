@@ -1,4 +1,4 @@
-// Proposed offline practice records. Keep loading and selection outside this module.
+// Legacy draft arrays are retained for callers using the original fixtures.
 const types = new Set(["words", "sentences", "paragraphs", "stories"]);
 const difficulties = new Set(["easy", "medium", "hard"]);
 const textFields = ["id", "difficulty", "text"];
@@ -38,6 +38,9 @@ function invalidField(type, record) {
  * means practice is unavailable for this collection. Never substitute other text.
  */
 export function validatePracticeContent(type, entries) {
+  if (entries && Object.hasOwn(entries, "schema_version")) {
+    return { records: validateCollection(type, entries), issues: [] };
+  }
   if (!types.has(type)) throw new RangeError("Unsupported practice content type");
   if (!Array.isArray(entries)) throw new TypeError("Expected a practice content array");
 
@@ -67,4 +70,51 @@ export function validatePracticeContent(type, entries) {
     records.push(Object.freeze(copy));
   }
   return { records: Object.freeze(records), issues };
+}
+
+const limits = new Map([
+  ["words", [/^word-\d{4}$/, 20]],
+  ["sentences", [/^sentence-\d{4}$/, 500]],
+  ["paragraphs", [/^paragraph-\d{3}$/, 2500]],
+  ["stories", [/^story-\d{3}$/, 12000]],
+]);
+
+export function validContentId(type, id) {
+  return typeof id === "string" && limits.get(type)?.[0].test(id) && !/-0+$/.test(id);
+}
+
+export function validText(type, text) {
+  return limits.has(type) && printable(text) && text.length <= limits.get(type)[1] &&
+    !text.includes("  ") && (type !== "words" || /^[a-z]+$/.test(text));
+}
+
+export function validLevel(value) {
+  return difficulties.has(value);
+}
+
+// The published format is strict. Never silently shorten a revisioned word pool.
+export function validateCollection(type, data) {
+  if (!limits.has(type) || data?.schema_version !== 1 || data.content_type !== type ||
+      Object.keys(data).length !== 3 || !Array.isArray(data.items) || !data.items.length) {
+    throw new RangeError("Invalid practice collection header");
+  }
+  const ids = new Set();
+  const texts = new Set();
+  const records = [];
+  for (const [index, item] of data.items.entries()) {
+    const authored = type !== "words";
+    if (!item || Object.keys(item).length !== (authored ? 5 : 3) ||
+        !validContentId(type, item.id) || !validLevel(item.difficulty) ||
+        !validText(type, item.text) || ids.has(item.id) || texts.has(item.text) ||
+        (authored && (typeof item.title !== "string" || !item.title.trim() ||
+          item.title.trim() !== item.title || [...item.title].length > 100 ||
+          /[\p{C}\p{Zl}\p{Zp}]/u.test(item.title) ||
+          typeof item.category !== "string" || !/^[a-z0-9_]{1,50}$/.test(item.category)))) {
+      throw new RangeError("Invalid or duplicate " + type + " record at index " + index);
+    }
+    ids.add(item.id);
+    texts.add(item.text);
+    records.push(Object.freeze({ ...item }));
+  }
+  return Object.freeze(records);
 }

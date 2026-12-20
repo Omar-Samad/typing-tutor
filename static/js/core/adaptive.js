@@ -10,7 +10,11 @@ export function generateAdaptiveExercise({ result, allowed_keys, words, seed }) 
   const allowed = new Set(allowed_keys);
   for (const key of allowed) {
     if (typeof key !== "string" || !/^[ -~]$/.test(key)) throw new RangeError("Invalid key");
-    if (result.activity === "practice" && !(
+    if (result.activity === "practice" && result.practice.content_type &&
+        result.practice.content_type !== "words") {
+      // Expected characters observed in this run are a safe subset of the source.
+      if (!result.keys.some(row => row.key === key)) allowed.delete(key);
+    } else if (result.activity === "practice" && !(
       /^[a-z ]$/.test(key) ||
       (result.practice.numbers && /^[0-9]$/.test(key)) ||
       (result.practice.punctuation && /^[A-Z.]$/.test(key))
