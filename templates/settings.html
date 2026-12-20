@@ -1,0 +1,12 @@
+<form id="settings">
+<div class="row">
+{% for key,label in [('time','Time'),('words','Words'),('passage','Passage')] %}
+<button type="button" data-mode="{{ key }}">{{ label }}</button>{% endfor %}
+<label id="kind">Content <select id="content"><option value="words">Random words</option><option value="sentences">Sentences</option><option value="paragraphs">Paragraphs</option><option value="stories">Stories</option></select></label>
+<label id="level">Difficulty <select id="difficulty"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select></label>
+</div>
+<div class="row"><div class="row" id="sizes"></div>
+<div class="row" id="flags"><label><input type="checkbox" id="numbers"> Numbers</label><label><input type="checkbox" id="punctuation"> Punctuation</label></div></div>
+<div class="row" id="customRow" hidden><label id="units" for="amount">Seconds</label><input type="number" id="amount" step="1" required><button class="primary">Apply</button></div>
+<label id="pick" hidden>Passage <select id="item"></select></label>
+</form>
