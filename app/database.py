@@ -34,6 +34,18 @@ def transaction():
         yield db
 
 
+def schema_statements():
+    # executescript would implicitly commit an open transaction.
+    statement = ""
+    for line in Path(__file__).with_name("schema.sql").read_text(encoding="utf-8").splitlines(True):
+        statement += line
+        if sqlite3.complete_statement(statement):
+            yield statement.strip()
+            statement = ""
+    if statement.strip():
+        raise RuntimeError("Incomplete schema statement.")
+
+
 def init_db():
     with transaction() as db:
         version = db.execute("PRAGMA user_version").fetchone()[0]
@@ -41,24 +53,16 @@ def init_db():
             "SELECT name, type FROM sqlite_master WHERE name NOT GLOB 'sqlite_*'"
         ))
         if version == 1:
-            required = ("users", "attempts", "attempt_keys")
-            if any(objects.get(name) != "table" for name in required):
-                raise RuntimeError("Incomplete SQLite v1 schema. Check the database path.")
+            raise RuntimeError("Existing v1 database. Review the backup procedure and run migrate-db.")
+        if version == 2:
+            from .migration import verify_schema
+            verify_schema(db, version)
             return
         if version or objects:
             raise RuntimeError("Unrecognized SQLite schema. No migration was performed.")
-
-        # executescript can implicitly commit the transaction before running DDL.
-        sql = Path(__file__).with_name("schema.sql").read_text(encoding="utf-8")
-        statement = ""
-        for line in sql.splitlines(keepends=True):
-            statement += line
-            if sqlite3.complete_statement(statement):
-                db.execute(statement)
-                statement = ""
-        if statement.strip():
-            raise RuntimeError("Incomplete schema statement.")
-        db.execute("PRAGMA user_version = 1")
+        for statement in schema_statements():
+            db.execute(statement)
+        db.execute("PRAGMA user_version = 2")
 
 
 def init_app(app):
@@ -71,4 +75,15 @@ def init_app(app):
             init_db()
         except (RuntimeError, sqlite3.Error, OSError) as exc:
             raise click.ClickException(str(exc)) from exc
-        click.echo("SQLite schema v1 ready.")
+        click.echo("SQLite schema v2 ready.")
+
+
+    @app.cli.command("migrate-db")
+    def migrate_command():
+        """Back up and migrate a stopped local v1 installation."""
+        from .migration import migrate
+        try:
+            backup = migrate(Path(app.config["DATABASE"]))
+        except (RuntimeError, sqlite3.Error, OSError) as exc:
+            raise click.ClickException(str(exc)) from exc
+        click.echo(f"Database upgraded. Backup: {backup}" if backup else "Already at v2.")
