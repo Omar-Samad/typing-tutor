@@ -1,0 +1,104 @@
+{
+  "result_id": "00000000-0000-4000-8000-000000000005",
+  "activity": "practice",
+  "lesson_id": null,
+  "practice": {
+    "mode": "passage",
+    "content_type": "stories",
+    "difficulty": "medium",
+    "content_id": "story-001",
+    "content_revision": "d52679bf396514073ed561de8c7951caabcb2b820f38254ddab182ad3dd4c5f7",
+    "amount": null,
+    "numbers": null,
+    "punctuation": null
+  },
+  "parent_result_id": null,
+  "elapsed_ms": 12000,
+  "target_length": 26,
+  "final_correct": 26,
+  "final_incorrect": 0,
+  "correct_attempts": 26,
+  "incorrect_attempts": 0,
+  "total_attempts": 26,
+  "wpm": 26,
+  "raw_wpm": 26,
+  "accuracy": 100,
+  "passed": null,
+  "keys": [
+    {
+      "key": " ",
+      "correct": 5,
+      "incorrect": 0
+    },
+    {
+      "key": ".",
+      "correct": 2,
+      "incorrect": 0
+    },
+    {
+      "key": "T",
+      "correct": 1,
+      "incorrect": 0
+    },
+    {
+      "key": "W",
+      "correct": 1,
+      "incorrect": 0
+    },
+    {
+      "key": "a",
+      "correct": 3,
+      "incorrect": 0
+    },
+    {
+      "key": "e",
+      "correct": 4,
+      "incorrect": 0
+    },
+    {
+      "key": "g",
+      "correct": 1,
+      "incorrect": 0
+    },
+    {
+      "key": "h",
+      "correct": 1,
+      "incorrect": 0
+    },
+    {
+      "key": "n",
+      "correct": 2,
+      "incorrect": 0
+    },
+    {
+      "key": "o",
+      "correct": 1,
+      "incorrect": 0
+    },
+    {
+      "key": "p",
+      "correct": 1,
+      "incorrect": 0
+    },
+    {
+      "key": "r",
+      "correct": 1,
+      "incorrect": 0
+    },
+    {
+      "key": "s",
+      "correct": 1,
+      "incorrect": 0
+    },
+    {
+      "key": "t",
+      "correct": 1,
+      "incorrect": 0
+    },
+    {
+      "key": "w",
+      "correct": 1,
+      "incorrect": 0
+    }
+  ]
+}

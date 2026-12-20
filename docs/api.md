@@ -1,5 +1,7 @@
 ﻿# API guide
 
+See [practice expansion 0.2.0](practice-content.md) for exact content formats, category filters and errors. Legacy four-field practice settings remain valid. Expanded clients send all eight fields. Apply the explicit v2 migration before serving existing installations.
+
 Use the same origin and prefix each path with `/api/v1`. Responses wrap success in `data` and failure in `error` with code, message and optional field. For every POST use JSON, the session cookie and the current X-CSRF-Token header. Refresh the token from the login and logout responses. Never send a user ID.
 
 | Method and path | Input or result |
@@ -10,7 +12,10 @@ Use the same origin and prefix each path with `/api/v1`. Responses wrap success 
 | POST /logout | Empty JSON object |
 | GET /lessons | Ordered catalog and completion markers |
 | GET /lessons/1 | Exercise text, key sets, instructions and completion |
-| GET /words | Local English word list |
+| GET /words | Flat word list for legacy clients |
+| GET /practice/content?content_type=words&difficulty=medium | Classified words and revision |
+| GET /practice/content?content_type=stories&difficulty=easy&limit=20&offset=0 | Authored catalog page |
+| GET /practice/content/story-001 | Exact authored text and revision |
 | POST /results | Completed engine result, including expected-key counts |
 | GET /progress | Completed IDs, count, total and first gap |
 | GET /dashboard | Completion, resume ID and practice count |

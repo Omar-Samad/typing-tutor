@@ -26,6 +26,7 @@ PORT = 5000
 
 
 class Config:
+    PRACTICE_DIR = PROJECT_ROOT / "data" / "practice"
     WORDS_PATH = PROJECT_ROOT / "data" / "words.json"
     LESSONS_PATH = PROJECT_ROOT / "data" / "lessons.json"
     DATABASE = PROJECT_ROOT / "instance" / "typing_tutor.sqlite3"

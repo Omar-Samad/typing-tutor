@@ -41,6 +41,8 @@ def storage_error(exc):
 
 @api.before_request
 def protect_api():
+    if get_db().execute("PRAGMA user_version").fetchone()[0] != 2:
+        return error(503, "storage_unavailable", "Database initialization or upgrade required.")
     g.user = None
     if "user_id" in session:
         g.user = get_db().execute(
@@ -52,7 +54,9 @@ def protect_api():
     if request.endpoint not in {"api.auth.session_info", "api.auth.register", "api.auth.login"}:
         if g.user is None:
             return error(401, "login_required", "Sign in to continue.")
-    if request.args and request.endpoint not in {"api.reports.history", "api.reports.leaderboard"}:
+    if request.args and request.endpoint not in {
+        "api.reports.history", "api.reports.leaderboard", "api.catalog"
+    }:
         return error(422, "invalid_field", "Unexpected query parameters.")
     if request.method != "POST":
         return

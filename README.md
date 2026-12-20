@@ -1,8 +1,8 @@
-﻿# Typing Tutor
+# Typing Tutor
 
 Typing Tutor is an English touch-typing course and practice tool for physical US QWERTY keyboards. The local Flask service stores each account's progress in SQLite. The JavaScript engine handles input, scoring, text generation and targeted practice in the browser.
 
-**Status on 20 December 2026:** The backend and the separate core engine have passed integration tests together. The web interface is pending. Opening the root URL currently returns a JSON health response. The original Tkinter files in the repository record the desktop prototype. Use `run.py` for the web service.
+**Status on 20 December 2026** The integrated Flask site passed the Chrome journey with the expanded backend. Use `frontend.py` for the web interface or `run.py` for the API alone. Time and Words work with random words. Passage supports sentences, paragraphs and stories. Timed authored text remains preview-only pending engine support.
 
 ## Run locally on Windows
 
@@ -20,14 +20,14 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install --no-index --find-links wheels -r requirements.txt
 ```
 
-Initialize the database and start the local server.
+For a **fresh installation**, initialize the database and start the local server. If an existing database uses schema v1, follow the upgrade procedure below first.
 
 ```powershell
 .\.venv\Scripts\python.exe -m flask --app app init-db
-.\.venv\Scripts\python.exe run.py
+.\.venv\Scripts\python.exe frontend.py
 ```
 
-Open http://127.0.0.1:5000/ and look for `"status": "running"`. Stop with Ctrl+C. Initialization can be repeated safely on this schema. The local database and session signing key live under `instance/`. Keep them private. The application does not migrate legacy desktop accounts or synchronize computers.
+Open http://127.0.0.1:5000/ to register or sign in. Stop with Ctrl+C. Initialization can be repeated safely on this schema. The local database and session signing key live under `instance/`. Keep them private. The application does not migrate legacy desktop accounts or synchronize computers.
 
 ## Verify the installation
 
@@ -48,3 +48,24 @@ Node 24 is a test dependency only. The engine replay needs the integrated core m
 | Muhammad Kashif | Typing engine, scoring, practice generation and key guidance |
 
 Read the [current requirements](docs/requirements.md), [original Assignment 1](docs/assignment-1.md), [API guide](docs/api.md) and [verification record](docs/verification.md). The team is responsible for reviewing all 120 lessons. AI assistance was used for backend development, testing and documentation. Individual contributions should be verified against the team's Git history.
+
+
+## Practice expansion and existing installations
+
+The [practice contract](docs/practice-content.md) covers classified word pools, authored passages, category filters and the existing client format. The four UTF-8 collections are included in `data/practice/`. Restart Flask after updating them and run the release check.
+
+~~~powershell
+.\.venv\Scripts\python.exe -m flask --app app check-practice
+~~~
+
+Missing or incomplete collections fail the release check. The legacy `/api/v1/words` route still supports `data/words.json` when the new words file is absent. Never copy test samples into production.
+
+### Upgrade SQLite v1 to v2
+
+The API requires schema v2. Initialization refuses to overwrite v1. Stop all running servers and writers. Confirm that instance/typing_tutor.sqlite3 is the intended database. Keep a separate offline copy before upgrading. Only the database owner should run this command after approval.
+
+~~~powershell
+.\.venv\Scripts\python.exe -m flask --app app migrate-db
+~~~
+
+The command checks the old schema, saves a verified .bak beside the database and migrates inside a transaction. Keep backups private. Unknown schemas or failed checks halt the upgrade. A second successful invocation leaves v2 unchanged. Confirm history and saved lessons after restarting. If verification fails, stop writers and preserve the database and backup for investigation. Restore a verified backup in a separate location with the matching v1 application before considering any replacement. The older desktop typing_tutor.db is unrelated.

@@ -23,10 +23,11 @@ class JourneyTests(unittest.TestCase):
         folder.mkdir(exist_ok=True)
         self.db = folder / f"journey-{uuid4()}.sqlite3"
         self.addCleanup(self.db.unlink, missing_ok=True)
+        self.practice = ROOT / "tests" / "integration" / "fixtures" / "practice"
         self.restart()
 
     def restart(self):
-        app = create_app({"TESTING": True, "DATABASE": self.db, "WORDS_PATH": WORDS})
+        app = create_app({"TESTING": True, "DATABASE": self.db, "WORDS_PATH": WORDS, "PRACTICE_DIR": self.practice})
         with app.app_context():
             init_db()
         self.client = app.test_client()
@@ -93,3 +94,28 @@ class JourneyTests(unittest.TestCase):
         board = self.get("leaderboard?mode=time&amount=5&numbers=false&punctuation=false")
         self.assertEqual(board["items"][0]["username"], "first")
         self.assertEqual(set(board["items"][0]), {"rank", "username", "wpm", "accuracy"})
+
+
+    def test_passage_lifecycle(self):
+        from urllib.parse import urlencode
+
+        self.account("reader")
+        catalog = self.get("practice/content?content_type=stories")
+        source = self.get("practice/content/story-001")["item"]
+        self.assertEqual(catalog["items"][0]["content_revision"], source["content_revision"])
+        self.assertEqual(self.get("history")["items"], [])
+        request = json.loads((self.practice.parent / "passage-request.json").read_text())
+        self.assertEqual(request["practice"]["content_revision"], source["content_revision"])
+        self.post("results", request | {"completed": False}, 422)
+        saved = self.post("results", request, 201)
+        self.restart()
+        self.account("reader", register=False)
+        self.assertEqual(self.post("results", request), saved)
+        self.assertEqual(self.get("history?mode=passage")["items"], [saved["result"]])
+        self.assertEqual(self.get("bests")["items"], [saved["result"]])
+        self.assertEqual(self.get("progress")["completed_count"], 0)
+        query = urlencode({k: v for k, v in request["practice"].items() if v is not None})
+        self.post("logout", {})
+        self.account("another")
+        self.assertEqual(self.get("history?mode=passage")["items"], [])
+        self.assertEqual(self.get("leaderboard?" + query)["items"][0]["username"], "reader")

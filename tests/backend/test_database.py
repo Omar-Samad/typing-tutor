@@ -44,7 +44,7 @@ class DatabaseTests(unittest.TestCase):
         init_db()
         self.user()
         init_db()
-        self.assertEqual(self.db.execute("PRAGMA user_version").fetchone()[0], 1)
+        self.assertEqual(self.db.execute("PRAGMA user_version").fetchone()[0], 2)
         row = self.db.execute("SELECT * FROM users").fetchone()
         self.assertEqual(row["username"], "demo")
         self.assertTrue(row["created_at"].endswith("Z"))

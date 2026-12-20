@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "content_type": "stories",
+  "items": [
+    {
+      "id": "story-001",
+      "difficulty": "medium",
+      "text": "We ran. The gate was open.",
+      "title": "Morning",
+      "category": "daily_life"
+    }
+  ]
+}

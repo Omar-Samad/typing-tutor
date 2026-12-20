@@ -14,7 +14,11 @@ CREATE TABLE attempts (
     activity TEXT NOT NULL CHECK (activity IN ('lesson','practice','adaptive')),
     lesson_id INTEGER CHECK (lesson_id BETWEEN 1 AND 120),
     parent_result_id TEXT,
-    mode TEXT CHECK (mode IN ('time','words')),
+    mode TEXT CHECK (mode IN ('time','words','passage')),
+    content_type TEXT CHECK (content_type IN ('words','sentences','paragraphs','stories')),
+    difficulty TEXT CHECK (difficulty IN ('easy','medium','hard')),
+    content_id TEXT,
+    content_revision TEXT CHECK (length(content_revision)=64 AND content_revision NOT GLOB '*[^0-9a-f]*'),
     amount INTEGER,
     numbers INTEGER CHECK (numbers IN (0,1)),
     punctuation INTEGER CHECK (punctuation IN (0,1)),
@@ -37,12 +41,28 @@ CREATE TABLE attempts (
         OR (activity != 'lesson' AND lesson_id IS NULL AND passed IS NULL)
     ),
     CHECK (
-        (activity = 'practice' AND mode IS NOT NULL AND amount IS NOT NULL
-         AND numbers IS NOT NULL AND punctuation IS NOT NULL
-         AND ((mode = 'time' AND amount BETWEEN 5 AND 3600 AND elapsed_ms = amount * 1000)
-              OR (mode = 'words' AND amount BETWEEN 1 AND 1000)))
-        OR (activity != 'practice' AND mode IS NULL AND amount IS NULL
-            AND numbers IS NULL AND punctuation IS NULL)
+        (activity != 'practice' AND mode IS NULL AND amount IS NULL)
+        OR (activity = 'practice' AND mode IS NOT NULL AND (
+            (mode = 'time' AND amount IS NOT NULL AND amount BETWEEN 5 AND 3600 AND elapsed_ms = amount * 1000)
+            OR (mode = 'words' AND amount IS NOT NULL AND amount BETWEEN 1 AND 1000)
+            OR (mode = 'passage' AND amount IS NULL)))
+    ),
+    CHECK (
+        (content_type IS NULL AND difficulty IS NULL AND content_revision IS NULL)
+        OR (activity = 'practice' AND content_type IS NOT NULL
+            AND difficulty IS NOT NULL AND content_revision IS NOT NULL)
+    ),
+    CHECK (
+        (activity != 'practice' AND numbers IS NULL AND punctuation IS NULL AND content_id IS NULL)
+        OR (activity = 'practice' AND (
+            ((content_type IS NULL OR content_type = 'words') AND mode IN ('time','words')
+             AND content_id IS NULL AND numbers IS NOT NULL AND punctuation IS NOT NULL)
+            OR (content_type IS NOT NULL AND content_type != 'words' AND mode IN ('time','passage')
+                AND numbers IS NULL AND punctuation IS NULL AND content_id IS NOT NULL
+                AND CASE content_type
+                    WHEN 'stories' THEN content_id GLOB 'story-[0-9][0-9][0-9]'
+                    WHEN 'paragraphs' THEN content_id GLOB 'paragraph-[0-9][0-9][0-9]'
+                    ELSE content_id GLOB 'sentence-[0-9][0-9][0-9][0-9]' END)))
     ),
     CHECK ((activity = 'adaptive') = (parent_result_id IS NOT NULL)),
     CHECK (parent_result_id IS NULL OR parent_result_id != result_id)
@@ -60,4 +80,5 @@ CREATE TABLE attempt_keys (
 CREATE INDEX history ON attempts(user_id, created_at DESC, id DESC);
 CREATE INDEX progress ON attempts(user_id, lesson_id, passed);
 CREATE INDEX parents ON attempts(user_id, parent_result_id);
-CREATE INDEX categories ON attempts(activity, mode, amount, numbers, punctuation, user_id);
+CREATE INDEX categories ON attempts(activity, mode, amount, numbers, punctuation,
+    content_type, difficulty, content_id, content_revision, user_id);
