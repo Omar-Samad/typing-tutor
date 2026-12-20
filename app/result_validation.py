@@ -4,6 +4,8 @@ import string
 from collections import Counter
 from uuid import UUID
 
+from .practice_config import valid_config
+
 
 FIELDS = set("result_id activity lesson_id practice parent_result_id elapsed_ms target_length "
              "final_correct final_incorrect correct_attempts incorrect_attempts total_attempts "
@@ -66,10 +68,11 @@ def practice_alphabet(config):
 def validate_practice(data, counts):
     require(data["lesson_id"] is None and data["passed"] is None, "activity")
     config = data["practice"]
-    require(isinstance(config, dict) and set(config) == {
-        "mode", "amount", "numbers", "punctuation"
-    }, "practice")
-    require(type(config["numbers"]) is bool and type(config["punctuation"]) is bool, "practice")
+    require(valid_config(config), "practice")
+    if config.get("content_type", "words") != "words":
+        if config["mode"] == "time":
+            require(data["elapsed_ms"] == config["amount"] * 1000, "elapsed_ms")
+        return
     require(set(counts) <= set(practice_alphabet(config)), "keys")
     amount = config["amount"]
     if config["mode"] == "time":
@@ -134,3 +137,26 @@ def validate_result(data, lessons):
         value = data[field]
         require(type(value) in (int, float) and 0 <= value <= 12_000_000_000
                 and abs(expected - value) <= 0.000001, field)
+
+
+def authored_counts_valid(data, text):
+    """Compare the final positions with the selected text, allowing corrections."""
+    length = data["target_length"]
+    if data["practice"]["mode"] == "passage":
+        if length != len(text):
+            return False
+        expected = Counter(text)
+    else:
+        cycle = text + " "
+        repetitions, remainder = divmod(length, len(cycle))
+        expected = Counter(cycle[:remainder])
+        if repetitions:
+            expected.update({k: n * repetitions for k, n in Counter(cycle).items()})
+    keys = data["keys"]
+    if {row["key"] for row in keys} != expected.keys():
+        return False
+    # Every final position needs at least one attempt against its expected key.
+    if any(r["correct"] + r["incorrect"] < expected[r["key"]] for r in keys):
+        return False
+    return all(sum(min(expected[r["key"]], r[outcome]) for r in keys) >= data["final_" + outcome]
+               for outcome in ("correct", "incorrect"))
