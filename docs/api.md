@@ -1,5 +1,7 @@
 ﻿# API guide
 
+This page documents current behavior. See [practice expansion 0.2.0](practice-content.md) for proposed catalog endpoints, expanded results and filter parameters. Existing clients must keep the four-field format until the expanded service is deployed.
+
 Use the same origin and prefix each path with `/api/v1`. Responses wrap success in `data` and failure in `error` with code, message and optional field. For every POST use JSON, the session cookie and the current X-CSRF-Token header. Refresh the token from the login and logout responses. Never send a user ID.
 
 | Method and path | Input or result |
