@@ -52,7 +52,7 @@ def protect_api():
     if request.endpoint not in {"api.auth.session_info", "api.auth.register", "api.auth.login"}:
         if g.user is None:
             return error(401, "login_required", "Sign in to continue.")
-    if request.args:
+    if request.args and request.endpoint != "api.reports.history":
         return error(422, "invalid_field", "Unexpected query parameters.")
     if request.method != "POST":
         return

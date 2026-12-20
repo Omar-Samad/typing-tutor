@@ -77,12 +77,16 @@ def completed_ids(user_id):
     )}
 
 
+def progress_data(user_id):
+    completed = completed_ids(user_id)
+    resume = next((n for n in range(1, 121) if n not in completed), None)
+    return {"completed_ids": sorted(completed), "completed_count": len(completed),
+            "total": 120, "resume_lesson_id": resume}
+
+
 @routes.get("/progress")
 def progress():
-    completed = completed_ids(session["user_id"])
-    resume = next((n for n in range(1, 121) if n not in completed), None)
-    return {"data": {"completed_ids": sorted(completed), "completed_count": len(completed),
-                     "total": 120, "resume_lesson_id": resume}}
+    return {"data": progress_data(session["user_id"])}
 
 
 @routes.get("/lessons")
