@@ -1,0 +1,13 @@
+summary{cursor:pointer;font-size:20px}
+#lessons{margin:34px 0 20px}
+#catalog h3{margin:28px 0 10px}
+.lesson{display:grid;grid-template-columns:3em 1fr auto;gap:8px;align-items:center;border-bottom:1px solid var(--border);padding:14px 10px}
+.lesson:hover{background:var(--panel)}
+.check{color:#70dca1}
+
+.hands{margin:18px 0;text-align:center}
+.hands img{width:100%;max-width:760px}
+.hands figcaption{font-size:14px;color:var(--muted)}
+.reach{border-block:1px solid var(--border);padding:12px 0;margin-bottom:22px}
+.reach summary{font-size:16px;color:var(--accent)}
+.reach .grid{line-height:1.9;margin:8px 0}
