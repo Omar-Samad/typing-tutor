@@ -62,17 +62,6 @@ def validate_lessons(records):
 
 def init_app(app):
     try:
-        words = json.loads(Path(app.config["WORDS_PATH"]).read_text(encoding="utf-8"))
-        if (not isinstance(words, list) or not words or not all(
-                isinstance(word, str) and 1 <= len(word) <= 20 and word.isascii()
-                and word.isalpha() and word.islower() for word in words)
-                or len(set(words)) != len(words)):
-            raise ValueError("Expected unique lowercase English words")
-    except (OSError, ValueError, RecursionError) as exc:
-        app.logger.info("Word list unavailable: %s", exc)
-        words = None
-    app.extensions["words"] = words
-    try:
         records = json.loads(Path(app.config["LESSONS_PATH"]).read_text(encoding="utf-8"))
         validate_lessons(records)
     except (OSError, ValueError, RecursionError) as exc:

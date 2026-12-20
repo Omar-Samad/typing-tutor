@@ -2,7 +2,7 @@
 
 from flask import Flask
 
-from . import auth, database, lessons, reports, results
+from . import auth, database, lessons, practice_content, reports, results
 from .config import PROJECT_ROOT, Config
 
 
@@ -19,6 +19,7 @@ def create_app(test_config=None):
         app.config.update(test_config)
     database.init_app(app)
     lessons.init_app(app)
+    practice_content.init_app(app)
     auth.init_app(app)
 
     @app.get("/")
