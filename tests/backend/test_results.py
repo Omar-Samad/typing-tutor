@@ -195,6 +195,62 @@ class AdaptiveTests(ResultTestCase):
         self.assertEqual(self.submit(adaptive(parent, "abdabdabda")).status_code, 422)
 
 
+class LeaderboardTests(ResultTestCase):
+    url = "/api/v1/leaderboard"
+    query = "mode=words&amount=1&numbers=false&punctuation=false"
+
+    def board(self, query=None):
+        response = self.client.get(self.url + "?" + (query or self.query))
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.cache_control.no_store)
+        return response.json["data"]["items"]
+
+    def test_permissions_and_query_validation(self):
+        self.assertEqual(self.app.test_client().get(self.url).status_code, 401)
+        self.assertEqual(self.board(), [])
+        for query in ("", self.query + "&mode=words", self.query + "&user_id=2",
+                      self.query.replace("words", "time"), self.query.replace("words", "test"),
+                      self.query.replace("=1", "=01"), self.query.replace("=1", "=1001"),
+                      self.query.replace("false", "0"), self.query.replace("false", "True")):
+            self.assertEqual(self.client.get(self.url + "?" + query).status_code, 422)
+
+    def test_categories_and_eligibility(self):
+        for body in (result(), result("aaaaaaaaaa", mistakes=2, practice=config(amount=1)),
+                     result("cat dog", practice=config()), result("cat", practice=config("time", 5), elapsed=5000),
+                     result("7", practice=config(amount=1, numbers=True)),
+                     result("Cat.", practice=config(amount=1, punctuation=True))):
+            self.assertEqual(self.submit(body).status_code, 201)
+        self.assertEqual(self.board(), [])
+        self.assertEqual(self.board(self.query.replace("numbers=false", "numbers=true"))[0]["wpm"], 3)
+        self.assertEqual(self.board(self.query.replace("punctuation=false", "punctuation=true"))[0]["wpm"], 12)
+        self.assertEqual(self.board("mode=time&amount=5&numbers=false&punctuation=false")[0]["wpm"], 7.2)
+
+    def test_best_per_user_and_accuracy_tie(self):
+        self.submit(result("cat", practice=config(amount=1)))
+        self.submit(result("aaaaaaaaaa", mistakes=1, practice=config(amount=1)))
+        self.sign_in(2)
+        self.submit(result("aaaaaaaaa", practice=config(amount=1)))
+        self.assertEqual(self.board(), [
+            {"rank": 1, "username": "bob", "wpm": 27, "accuracy": 100},
+            {"rank": 2, "username": "alice", "wpm": 27, "accuracy": 90},
+        ])
+
+    def test_top_twenty_stable_ties(self):
+        for i in range(21):
+            name = f"player{i}"
+            user = self.db.execute(
+                "INSERT INTO users(full_name,username,email,password_hash) VALUES (?,?,?,?)",
+                (name, name, name + "@example.test", "fixture")).lastrowid
+            self.sign_in(user)
+            self.assertEqual(self.submit(result("cat", practice=config(amount=1))).status_code, 201)
+        self.db.execute("UPDATE attempts SET created_at='2026-01-02T00:00:00.000Z'")
+        self.db.execute("UPDATE attempts SET created_at='2026-01-01T00:00:00.000Z' WHERE id=21")
+        board = self.board()
+        self.assertEqual([row["rank"] for row in board], list(range(1, 21)))
+        self.assertEqual([row["username"] for row in board],
+                         ["player20"] + [f"player{i}" for i in range(19)])
+
+
 class ReportTests(ResultTestCase):
     def get(self, name):
         response = self.client.get("/api/v1/" + name)

@@ -1,4 +1,4 @@
-"""Private account reports derived from finished attempts."""
+"""Private account reports and category-specific local rankings."""
 
 import re
 
@@ -60,21 +60,62 @@ def history():
     return {"data": {"items": [summary(row) for row in rows[:limit]], "next_offset": next_offset}}
 
 
+# Only fixed SQL fragments are interpolated. All request values are bound.
+RANK_ORDER = """12000.0 * final_correct / elapsed_ms DESC,
+                100.0 * correct_attempts / (correct_attempts + incorrect_attempts) DESC,
+                created_at, id"""
+QUALIFIED = """activity = 'practice'
+               AND correct_attempts * 10 >= (correct_attempts + incorrect_attempts) * 9"""
+
+
 @routes.get("/bests")
 def bests():
     rows = get_db().execute(
-        """WITH ranked AS (
+        f"""WITH ranked AS (
                SELECT *, ROW_NUMBER() OVER (
                    PARTITION BY mode, amount, numbers, punctuation
-                   ORDER BY 12000.0 * final_correct / elapsed_ms DESC,
-                            100.0 * correct_attempts / (correct_attempts + incorrect_attempts) DESC,
-                            created_at, id
+                   ORDER BY {RANK_ORDER}
                ) AS position
-               FROM attempts WHERE user_id = ? AND activity = 'practice'
-                 AND correct_attempts * 10 >= (correct_attempts + incorrect_attempts) * 9
+               FROM attempts WHERE user_id = ? AND {QUALIFIED}
            )
            SELECT * FROM ranked WHERE position = 1
            ORDER BY mode, amount, numbers, punctuation""",
         (session["user_id"],),
     )
     return {"data": {"items": [summary(row) for row in rows]}}
+
+
+@routes.get("/leaderboard")
+def leaderboard():
+    args = request.args
+    fields = {"mode", "amount", "numbers", "punctuation"}
+    if set(args) != fields or any(len(args.getlist(k)) != 1 for k in fields):
+        return error(422, "invalid_field", "Supply each practice setting exactly once.")
+    mode = args["mode"]
+    bounds = {"time": (5, 3600), "words": (1, 1000)}
+    if mode not in bounds:
+        return error(422, "invalid_field", "Choose time or words.", "mode")
+    low, high = bounds[mode]
+    if not re.fullmatch(r"[1-9][0-9]{0,3}", args["amount"]) or not low <= int(args["amount"]) <= high:
+        return error(422, "invalid_field", f"Enter a whole number from {low} to {high}.", "amount")
+    for flag in ("numbers", "punctuation"):
+        if args[flag] not in ("true", "false"):
+            return error(422, "invalid_field", "Use true or false.", flag)
+    rows = get_db().execute(
+        f"""WITH ranked AS (
+                SELECT *, ROW_NUMBER() OVER (
+                    PARTITION BY user_id ORDER BY {RANK_ORDER}
+                ) AS position
+                FROM attempts WHERE {QUALIFIED}
+                  AND mode = ? AND amount = ? AND numbers = ? AND punctuation = ?
+            ), winners AS (
+                SELECT * FROM ranked WHERE position = 1
+                ORDER BY {RANK_ORDER} LIMIT 20
+            )
+            SELECT username, 12000.0 * final_correct / elapsed_ms AS wpm,
+                   100.0 * correct_attempts / (correct_attempts + incorrect_attempts) AS accuracy
+            FROM winners JOIN users ON users.id = winners.user_id
+            ORDER BY wpm DESC, accuracy DESC, winners.created_at, winners.id""",
+        (mode, int(args["amount"]), args["numbers"] == "true", args["punctuation"] == "true"),
+    )
+    return {"data": {"items": [dict(row, rank=i) for i, row in enumerate(rows, 1)]}}
