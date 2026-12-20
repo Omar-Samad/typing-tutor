@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Leaderboard{% endblock %}
+{% block content %}
+<div class="eyebrow">Local rankings</div><h1>Leaderboard</h1>
+<p>Top 20 on this computer. Each person’s best practice result at 90% accuracy or above counts once per category.</p>
+<label>Show <select id="scope"><option value="current">Practice category</option><option value="legacy">Legacy category</option></select></label>
+{% include "settings.html" %}
+<section class="card"><h2 id="category"></h2><div id="ranking" aria-live="polite"></div></section>
+{% endblock %}
+{% block scripts %}<script type="module" src="/static/js/ui/reports.js"></script>{% endblock %}{% block styles %}<link rel="stylesheet" href="/static/css/reports.css">{% endblock %}

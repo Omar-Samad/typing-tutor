@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Progress{% endblock %}
+{% block content %}
+<div class="eyebrow">My account</div><h1>Progress</h1>
+<p id="summary" role="status">Loading progress…</p>
+<section class="card"><div class="split"><h2>Guided lessons</h2><a href="/learning" class="accent">View lessons</a></div>
+<progress id="bar" aria-label="Lessons completed" max="120"></progress><p id="completed"></p></section>
+<section class="card"><h2>Personal bests</h2><p>Best practice speed per configuration at 90% accuracy or above.</p><div id="bests"></div></section>
+<section class="card"><h2>History</h2><label>Show <select id="scope"><option value="all">All activity</option><option value="current">Practice category</option><option value="legacy">Legacy category</option></select></label>
+{% include "settings.html" %}<div id="history"></div>
+<div class="row" id="pages"><button id="prev" disabled>Previous</button><span id="page"></span><button id="next" disabled>Next</button></div></section>
+<details class="card"><summary>Accuracy by key</summary><div id="keys"></div></details>
+{% endblock %}
+{% block scripts %}<script type="module" src="/static/js/ui/reports.js"></script>{% endblock %}{% block styles %}<link rel="stylesheet" href="/static/css/reports.css">{% endblock %}
