@@ -1,0 +1,9 @@
+.table-wrap{overflow-x:auto}
+table{border-collapse:collapse;text-align:left;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:12px 10px;border-bottom:1px solid var(--border);white-space:nowrap}
+th{font-size:13px;color:var(--muted)}
+td:first-child{color:var(--accent)}
+#history{margin:16px 0}
+#pages{margin-top:12px}
+#history td:first-child,#bests td:first-child{white-space:normal;min-width:180px}
+#category{overflow-wrap:anywhere}

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Learning{% endblock %}
+{% block content %}
+<div class="eyebrow">Learning</div><h1>Learn touch typing</h1>
+<p>Work through the lessons in order or <a class="accent" href="#lessons">jump to the lesson list</a>.</p>
+<details class="card" open><summary><strong>Typing Fundamentals</strong></summary>
+<p>Touch typing means finding keys by feel while your eyes stay on the text. Sit upright with feet supported, elbows relaxed and wrists straight. Keep a light touch.</p>
+<h3>Find home position</h3>
+<p>Feel the bumps on F and J with your index fingers. Rest the left fingers on A S D F and the right fingers on J K L ;. Let both thumbs hover over Space. Return home between reaches.</p>
+<p>On a US QWERTY keyboard, reach up to the Q row, farther up to the number row and down to the Z row. Each index finger covers two columns, including B on the left and N on the right.</p>
+<figure class="hands">
+<img src="/static/images/home-position.svg" alt="Left pinky to index rest on A S D F, right index to pinky on J K L semicolon. Both thumbs rest above Space.">
+<figcaption>Left hand · A S D F &nbsp; / &nbsp; J K L ; · Right hand</figcaption></figure>
+<details class="reach"><summary>Finger assignments by row</summary>
+<p>Read from number row to bottom row. Use the same finger for a shifted symbol.</p>
+<div class="grid">
+<div><h3>Left hand</h3>Pinky · &#96; 1 Q A Z<br>Ring · 2 W S X<br>Middle · 3 E D C<br>Index · 4 5 R T F G V B</div>
+<div><h3>Right hand</h3>Index · 6 7 Y U H J N M<br>Middle · 8 I K ,<br>Ring · 9 O L .<br>Pinky · 0 - = P [ ] &#92; ; ' /</div>
+</div></details>
+<h3>Use both hands</h3><p>For a capital or upper symbol, hold Shift with the opposite pinky. Try right Shift with A and left Shift with ?. Caps Lock affects letters only. Tap Space with a thumb and Backspace to undo the last character. Enter normally starts a line. Tab moves between controls here.</p>
+<p>Prioritize accuracy. Correcting an error fixes the text while the original attempt still counts toward accuracy. Finish with at least 90% to pass, at any speed.</p></details>
+<div class="split" id="lessons"><h2>Guided lessons</h2><span id="count" class="label" role="status">Loading…</span></div>
+<div id="catalog"></div>
+{% endblock %}
+{% block scripts %}<script type="module" src="/static/js/ui/learning.js"></script>{% endblock %}
+{% block styles %}<link rel="stylesheet" href="/static/css/learning.css">{% endblock %}

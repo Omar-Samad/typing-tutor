@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 245" role="img" aria-labelledby="title desc">
+<title id="title">Home position on a US keyboard</title>
+<desc id="desc">Left little finger to index finger on A S D F. Right index to little finger on J K L semicolon. Thumbs meet over Space.</desc>
+<defs>
+<g id="hand" stroke="#e9b949" stroke-width="2.5" fill="#49402b" stroke-linejoin="round">
+<path d="M104 216 Q103 195 82 170 L48 121 Q37 100 52 97 Q60 94 69 105 L94 134 105 78 Q109 63 121 66 Q131 69 128 84 L122 126 165 61 Q174 48 184 55 Q192 62 184 76 L151 133 225 73 Q237 63 246 73 Q254 84 241 94 L183 153 Q196 159 222 154 L278 148 Q300 146 305 164 Q307 175 290 180 L238 193 Q219 200 201 216Z"/>
+<path fill="none" stroke-linecap="round" d="M108 162q26 -21 54 2M177 190q4 -24 31 -35"/>
+<g fill="#e9b949" stroke="none"><circle cx="56" cy="108" r="6"/><circle cx="117" cy="78" r="6"/><circle cx="175" cy="66" r="6"/><circle cx="236" cy="84" r="7"/></g>
+<g stroke-dasharray="3 5" fill="none"><path d="M56 47v51M117 47v22M175 47v10M236 47v26"/></g>
+</g></defs>
+<rect width="760" height="245" rx="16" fill="#202124"/>
+<use href="#hand"/><use href="#hand" transform="translate(760 0) scale(-1 1)"/>
+<g font-family="system-ui,sans-serif" text-anchor="middle" font-weight="600">
+<g transform="translate(56 0)"><rect x="-23" y="9" width="46" height="36" rx="7" fill="#414247"/><text y="34" font-size="21" fill="#f3eee5">A</text></g><g transform="translate(117 0)"><rect x="-23" y="9" width="46" height="36" rx="7" fill="#414247"/><text y="34" font-size="21" fill="#f3eee5">S</text></g><g transform="translate(175 0)"><rect x="-23" y="9" width="46" height="36" rx="7" fill="#414247"/><text y="34" font-size="21" fill="#f3eee5">D</text></g><g transform="translate(236 0)"><rect x="-23" y="9" width="46" height="36" rx="7" fill="#e9b949"/><text y="34" font-size="21" fill="#202124">F</text></g><g transform="translate(524 0)"><rect x="-23" y="9" width="46" height="36" rx="7" fill="#e9b949"/><text y="34" font-size="21" fill="#202124">J</text></g><g transform="translate(585 0)"><rect x="-23" y="9" width="46" height="36" rx="7" fill="#414247"/><text y="34" font-size="21" fill="#f3eee5">K</text></g><g transform="translate(643 0)"><rect x="-23" y="9" width="46" height="36" rx="7" fill="#414247"/><text y="34" font-size="21" fill="#f3eee5">L</text></g><g transform="translate(704 0)"><rect x="-23" y="9" width="46" height="36" rx="7" fill="#414247"/><text y="34" font-size="21" fill="#f3eee5">;</text></g>
+<text x="380" y="77" fill="#e9b949" font-size="16">Index fingers</text><text x="380" y="99" fill="#f3eee5" font-size="16">F + J</text>
+<rect x="311" y="146" width="138" height="37" rx="8" fill="#414247"/>
+<g fill="#f3eee5" font-size="17"><text x="380" y="171">Space</text><text x="380" y="210">Thumbs</text></g>
+</g></svg>
