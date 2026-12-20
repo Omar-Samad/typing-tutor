@@ -1,9 +1,14 @@
 // data/words.json is an original selection of common English words.
 // No external dictionary or third-party word list was used.
-export function generatePractice({ mode, amount, numbers, punctuation }, words, seed) {
-  if (typeof numbers !== "boolean" || typeof punctuation !== "boolean" ||
+export function generatePractice(practice, words, seed) {
+  const { mode, amount, numbers, punctuation } = practice;
+  if (typeof mode !== "string" || typeof numbers !== "boolean" || typeof punctuation !== "boolean" ||
       typeof amount !== "number" || typeof seed !== "number" || !Array.isArray(words)) {
     throw new TypeError("Invalid practice settings, word list or seed");
+  }
+  const fields = ["mode", "amount", "numbers", "punctuation"];
+  if (Object.keys(practice).some(field => !fields.includes(field))) {
+    throw new RangeError("Unexpected practice setting");
   }
   if (mode !== "time" && mode !== "words") throw new RangeError("Unknown practice mode");
   const [min, max] = mode === "time" ? [5, 3600] : [1, 1000];
