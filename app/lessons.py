@@ -70,6 +70,21 @@ def init_app(app):
     app.extensions["lessons"] = records
 
 
+def completed_ids(user_id):
+    return {row[0] for row in get_db().execute(
+        "SELECT DISTINCT lesson_id FROM attempts WHERE user_id = ? AND passed = 1",
+        (user_id,),
+    )}
+
+
+@routes.get("/progress")
+def progress():
+    completed = completed_ids(session["user_id"])
+    resume = next((n for n in range(1, 121) if n not in completed), None)
+    return {"data": {"completed_ids": sorted(completed), "completed_count": len(completed),
+                     "total": 120, "resume_lesson_id": resume}}
+
+
 @routes.get("/lessons")
 @routes.get("/lessons/<lesson_id>")
 def lessons(lesson_id=None):
@@ -81,10 +96,7 @@ def lessons(lesson_id=None):
         and not lesson_id.startswith("0") and int(lesson_id) <= len(records)
     ):
         return error(404, "not_found", "Lesson not found.")
-    completed = {row[0] for row in get_db().execute(
-        "SELECT DISTINCT lesson_id FROM attempts WHERE user_id = ? AND passed = 1",
-        (session["user_id"],),
-    )}
+    completed = completed_ids(session["user_id"])
     if lesson_id is not None:
         item = records[int(lesson_id) - 1]
         return {"data": {"lesson": item, "completed": item["id"] in completed}}

@@ -2,7 +2,7 @@
 
 from flask import Flask
 
-from . import auth, database, lessons
+from . import auth, database, lessons, results
 from .config import PROJECT_ROOT, Config
 
 
