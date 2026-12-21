@@ -57,7 +57,7 @@ CREATE TABLE attempts (
         OR (activity = 'practice' AND (
             ((content_type IS NULL OR content_type = 'words') AND mode IN ('time','words')
              AND content_id IS NULL AND numbers IS NOT NULL AND punctuation IS NOT NULL)
-            OR (content_type IS NOT NULL AND content_type != 'words' AND mode IN ('time','passage')
+            OR (content_type IS NOT NULL AND content_type != 'words' AND mode IN ('time','words','passage')
                 AND numbers IS NULL AND punctuation IS NULL AND content_id IS NOT NULL
                 AND CASE content_type
                     WHEN 'stories' THEN content_id GLOB 'story-[0-9][0-9][0-9]'

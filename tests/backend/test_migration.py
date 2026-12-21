@@ -32,7 +32,7 @@ class MigrationTests(unittest.TestCase):
         self.original = self.read(self.path)
 
     def clean(self):
-        for p in self.path.parent.glob(self.path.name + ".v1-*.bak"):
+        for p in self.path.parent.glob(self.path.name + ".v[12]-*.bak"):
             p.unlink()
         self.path.unlink(missing_ok=True)
 
@@ -46,7 +46,18 @@ class MigrationTests(unittest.TestCase):
     def test_upgrade_backup_and_repeat(self):
         backup = migrate(self.path)
         self.assertEqual(self.read(backup), self.original)
-        self.assertEqual(self.read(self.path), self.original[:-1] + [[(2,)]])
+        self.assertEqual(self.read(self.path), self.original[:-1] + [[(3,)]])
+        self.assertIsNone(migrate(self.path))
+
+    def test_v2_backup_and_upgrade(self):
+        with closing(sqlite3.connect(self.path)) as db:
+            rebuild(db)
+            db.execute("PRAGMA user_version=2")
+            db.commit()
+        original = self.read(self.path)
+        backup = migrate(self.path)
+        self.assertEqual(self.read(backup), original)
+        self.assertEqual(self.read(self.path), original[:-1] + [[(3,)]])
         self.assertIsNone(migrate(self.path))
 
     def test_failure_restores_original(self):

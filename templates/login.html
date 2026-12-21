@@ -1,12 +1,13 @@
 {% extends "base.html" %}
+{% from "password_field.html" import password_field %}
 {% block title %}Sign in{% endblock %}
 {% block content %}
 <section class="card account"><span class="eyebrow">Typing Tutor</span><h1>Sign in</h1>
 <form id="account" method="post" data-action="login">
 <label>Username or email<input name="identifier" autocomplete="username" maxlength="254" required></label>
-<label>Password<input name="password" type="password"  required maxlength="128" autocomplete="current-password"></label>
+{{ password_field("password","Password",true) }}
 
-<button class="primary">Sign in</button></form>
+<button type="submit" class="primary">Sign in</button></form>
 <p>New here? <a href="/register">Create account</a></p></section>
 {% endblock %}
 {% block scripts %}<script type="module" src="/static/js/ui/account.js"></script>{% endblock %}

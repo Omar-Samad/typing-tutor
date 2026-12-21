@@ -2,17 +2,21 @@
 {% block title %}Exercise{% endblock %}
 {% block content %}
 <div id="exercise" data-lesson="{{ lesson_id or '' }}">
-<div id="mode" class="eyebrow">Guided lesson</div>
-<h1 id="title">Loading exercise…</h1><p id="instructions"></p>
-<div class="stats"><div><span class="label">Speed · WPM</span><strong id="speed">0</strong></div>
+<div id="mode" class="eyebrow" {% if not lesson_id %}hidden{% endif %}>{{ "Lesson" if lesson_id else "Practice" }}</div>
+<p id="instructions"></p>
+<div class="stats" id="metrics" hidden><div><span class="label">Speed · WPM</span><strong id="speed">0</strong></div>
 <div><span class="label">Accuracy</span><strong id="accuracy">—</strong></div>
 <div><span id="clockLabel" class="label">Elapsed</span><strong id="clock">0s</strong></div></div>
 <section class="card" id="play">
 {% block settings %}{% endblock %}
-<div id="target" role="textbox" aria-multiline="true" aria-label="Typing exercise" aria-describedby="tip" tabindex="0"></div>
-<p id="tip" class="label">Focus the text and type to start. Use Backspace to correct mistakes.</p>
-<div id="completion" class="label"></div>
-<div class="split"><div class="row"><button id="restart" title="Repeat this text" disabled>↻ Restart</button>{% if not lesson_id %}<button id="advance" class="primary" title="Skip without saving" disabled>→ Next Test</button>{% endif %}</div><a id="leave" class="accent" href="/learning">All lessons</a></div>
+<div id="target" role="textbox" aria-multiline="true" aria-label="Typing exercise" aria-describedby="{{ 'instructions' if lesson_id else 'tip' }}" tabindex="0"></div>
+{% if not lesson_id %}
+<p id="tip" class="label">Click the text and type to start.</p>
+<div class="split">
+  <button id="restart" title="Repeat this text" disabled>↻ Restart</button>
+  <button id="advance" class="primary" title="Skip without saving" disabled>→ Next Test</button>
+</div>
+{% endif %}
 </section><section id="results" class="card" tabindex="-1" hidden></section></div>
 {% endblock %}
 {% block scripts %}<script type="module" src="/static/js/ui/exercise.js"></script>{% endblock %}

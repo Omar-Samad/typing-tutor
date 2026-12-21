@@ -1,5 +1,4 @@
 import { $, el, api } from "./site.js";
-import {category} from "./catalog.js";
 import { generateAdaptiveExercise } from "../core/index.js";
 
 function button(label,fn){
@@ -8,68 +7,83 @@ function button(label,fn){
 function link(label,href){
   const a=el("a",label,"btn");a.href=href;return a;
 }
-export function showResult(result,config,lesson,start,advance){
+export function lessonActions(id,restart){
+  const actions=el("div",null,"lesson-actions");
+  if(id>1){
+    const previous=link("← Previous lesson","/learning/"+(id-1));
+    previous.id="previousLesson";
+    previous.title="Go to lesson "+(id-1);
+    actions.append(previous);
+  }
+  const retry=button("↻ Restart",restart);
+  retry.id="restart";
+  retry.title="Repeat this exercise";
+  retry.disabled=true;
+  actions.append(retry);
+  if(id<120){
+    const next=link("Next lesson →","/learning/"+(id+1));
+    next.id="nextLesson";
+    next.title="Go to lesson "+(id+1);
+    actions.append(next);
+  }
+  return actions;
+}
+export function showResult(result,config,lesson,start,actions){
   const box=$("results");
-  $("play").hidden=true;box.hidden=false;
-  const label=!result?"No text entered":result.passed===false?"Try again for 90% accuracy":
-    result.passed?"Lesson passed":result.activity==="adaptive"?"Personalized exercise complete":"Practice complete";
-  box.replaceChildren(el("h2",label));
-  const choices=el("div",null,"row");
-  if(config.activity!=="adaptive") choices.append(button(config.practice?"↻ Restart":"Try again",()=>start(config)));
-  if(config.activity==="practice"){
-    const settings=button("Change settings",()=>{start(config,false);$("settings").querySelector("button").focus();});
-    choices.firstElementChild.title="Repeat this text";
-    const next=button("→ Next Test",advance);
-    next.title="Try different content with these settings";
-    choices.append(next,settings,link("Dashboard","/dashboard"));
+  if(lesson){
+    $("play").hidden=true;
+    box.replaceChildren();
+  }else{
+    $("target").hidden=true;
+    box.replaceChildren($("metrics"));
+  }
+  box.hidden=false;
+  if(!result) box.append(el("h2","No text entered"));
+  else if(lesson){
+    const label=result.activity==="adaptive"?"Personalized exercise complete":
+      result.passed?"Lesson passed":"Try again for 90% accuracy";
+    box.append(el("h2",label));
   }
   if(lesson){
-    if(lesson.id<120) choices.append(link("Next lesson","/learning/"+(lesson.id+1)));
-    choices.append(link("All lessons","/learning"));
-  }else if(!config.practice) choices.append(link("New test","/practice"));
-  choices.append(link("View progress","/progress"));
-  box.append(choices);box.focus();
+    $("nextLesson")?.classList.toggle("passed",result?.passed===true);
+    $("restart").classList.toggle("failed",result?.passed===false);
+    box.append(actions);
+  }
+  box.focus({preventScroll:!lesson});
   if(!result) return;
-  if(config.practice) box.insertBefore(el("p",category(config.practice)),choices);
-  const detail=el("p","WPM "+result.wpm.toFixed(1)+" · Accuracy "+result.accuracy.toFixed(1)+"% · Raw WPM "+result.raw_wpm.toFixed(1)+" · "+result.incorrect_attempts+
-    " errors · "+result.final_correct+" correct characters · "+result.final_incorrect+" incorrect characters · "+(result.elapsed_ms/1000).toFixed(2)+" seconds");
-  const message=el("div","Saving…","label");message.setAttribute("role","status");
-  const recommendation=el("div");
-  box.insertBefore(detail,choices);box.insertBefore(message,choices);box.insertBefore(recommendation,choices);
+  const message=el("div",null,"label");message.setAttribute("role","status");
+  box.insertBefore(message,actions || null);
   async function save(){
-    message.textContent="Saving…";
+    message.replaceChildren();
+    message.setAttribute("aria-busy","true");
     try{
       await api("results",result);
     }catch(err){
       message.replaceChildren(el("span","Not saved. "+err.message+" "),button("Retry save",save));
       return;
+    }finally{
+      message.setAttribute("aria-busy","false");
     }
-    message.textContent="Saved to your account.";
-    if(config.practice){
-      try{
-        const {items}=await api("bests");
-        message.append(items.some(r=>r.result_id===result.result_id)?" Personal best!":" Not a personal best.");
-      }catch{message.append(" Personal best unavailable.");}
-    }
-    if(result.activity==="adaptive") return;
+    if(!message.isConnected || !lesson || result.activity!=="lesson") return;
     try{
-      const words=config.words.length ? config.words : (await api("words")).words;
-      const allowed_keys=lesson?.allowed_keys || Array.from({length:95},(_,i)=>String.fromCharCode(32+i));
-      const drill=generateAdaptiveExercise({result,allowed_keys,words,seed:config.seed});
+      const words=(await api("words")).words;
+      const drill=generateAdaptiveExercise({result,allowed_keys:lesson.allowed_keys,words,seed:config.seed});
       if(!drill) return;
+      const recommendation=el("details");
       const launch=button("Start personalized exercise",()=>{
         $("mode").textContent="Personalized exercise";
         $("instructions").textContent="Practice the keys from your last result.";
-        $("title").textContent="Targeted practice";
-        if($("settings")) $("settings").hidden=true;
         start({activity:"adaptive",parent_result_id:result.result_id,lesson_id:null,
           text:drill.text,seed:config.seed,words:[],practice:null});
       });
       launch.className="primary";
-      recommendation.className="row";
-      recommendation.append(el("strong","Weak keys: "+drill.targets.map(k=>k===" "?"Space":k).join(", ")),
-        launch,button("Skip",()=>{recommendation.remove();choices.firstElementChild.focus();}));
-    }catch{recommendation.textContent="Personalized exercise unavailable.";}
+      const weak="Weak keys: "+drill.targets.map(k=>k===" "?"Space":k).join(", ");
+      const controls=el("div",null,"row");
+      recommendation.append(el("summary",weak+" · Personalized exercise"));
+      controls.append(launch,button("Skip",()=>{recommendation.remove();actions.firstElementChild.focus();}));
+      recommendation.append(controls);
+      box.insertBefore(recommendation,actions);
+    }catch{message.append(" Personalized exercise unavailable.");}
   }
   save();
 }

@@ -23,27 +23,11 @@ function describe(item){
 }
 const stats=r=>[r.wpm.toFixed(1),percent(r.accuracy)];
 let query=0;
-async function historyPage(offset,filters){
-  const id=++query;
-  $("prev").disabled=$("next").disabled=true;
-  const data=await api("history?limit=10&offset="+offset+"&"+params(filters));
-  if(id!==query) return;
-  table("history",["Activity","WPM","Accuracy","Errors","Date"],data.items.map(r=>
-    [describe(r),...stats(r),r.incorrect_attempts,new Date(r.created_at).toLocaleString()]),"No saved exercises yet.");
-  $("prev").disabled=!offset;
-  $("next").disabled=data.next_offset===null;
-  $("page").textContent="Page "+(offset/10+1);
-  $("prev").onclick=()=>historyPage(offset-10,filters).catch(report);
-  $("next").onclick=()=>historyPage(data.next_offset,filters).catch(report);
-}
 async function progress(){
-  const [p,b,k]=await Promise.all([api("progress"),api("bests"),api("keys")]);
+  const [p,b]=await Promise.all([api("progress"),api("bests")]);
   $("summary").textContent=p.completed_count+" of "+p.total+" lessons completed.";
   $("bar").value=p.completed_count;
-  $("completed").textContent=p.completed_count?"Completed lessons: "+p.completed_ids.join(", "):"Pass a lesson to see it here.";
   table("bests",["Category","WPM","Accuracy"],b.items.map(r=>[describe(r),...stats(r)]),"No qualifying practice scores yet.");
-  table("keys",["Key","Correct","Incorrect","Accuracy"],k.keys.map(r=>
-    [r.key===" "?"Space":r.key,r.correct,r.incorrect,percent(r.accuracy)]),"No key data yet.");
 }
 async function board(p){
   const id=++query;
@@ -55,13 +39,8 @@ async function board(p){
       [r.rank,r.username,...stats(r)]),"No qualifying scores for these settings yet.");
   }catch(err){if(id===query){$("ranking").textContent="";report(err);}}
 }
-if($("history")) progress().catch(report);
-settings(p=>{
-  if($("ranking")) return board(p);
-  if($("scope").value==="legacy") p.legacy=true;
-  historyPage(0,p).catch(report);
-},()=>{
+if($("summary")) progress().catch(report);
+if($("ranking")) settings(board,()=>{
   query++;
-  if($("history")) $("prev").disabled=$("next").disabled=true;
-  ($("history")||$("ranking")).textContent="Loading…";
+  $("ranking").textContent="Loading…";
 });

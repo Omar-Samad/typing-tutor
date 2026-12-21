@@ -3,14 +3,16 @@ from pathlib import Path
 from flask import redirect, render_template, session, abort, make_response
 from app import create_app
 from app.database import get_db
-from app.config import HOST, PORT
+from app.config import HOST, PORT, check_server_port
 
-NAV = [('dashboard', 'Dashboard'), ('learning', 'Learning'), ('practice', 'Practice'),
+NAV = [('dashboard', 'Home'), ('learning', 'Learning'), ('practice', 'Practice'),
        ('progress', 'Progress'), ('leaderboard', 'Leaderboard')]
 
 
 def create_site(config=None):
     app = create_app(config)
+    # Local edits to templates must stay in sync with the JS served from disk.
+    app.jinja_env.auto_reload = True
     templates = Path(app.template_folder)
 
     def screen(page, lesson_id=None):
@@ -42,4 +44,5 @@ def create_site(config=None):
 
 
 if __name__ == '__main__':
+    check_server_port()
     create_site().run(host=HOST, port=PORT, debug=False, load_dotenv=False)

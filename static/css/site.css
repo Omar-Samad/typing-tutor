@@ -40,7 +40,39 @@ input,select{background:var(--bg);border-color:#696662;min-width:0;max-width:100
 .account input{width:100%;margin-top:6px;padding:12px}
 .account .primary{width:100%}
 .account a{text-decoration:underline;color:var(--accent)}
+.account .password-field label{margin-bottom:0}
+.password-input{position:relative;margin:6px 0 12px}
+.account .password-input input{margin:0;padding-right:52px}
+.account .reveal{position:absolute;right:4px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:42px;height:42px;padding:0;background:transparent}
+.reveal[aria-pressed=false] .slash{display:none}
+.account .feedback:not(:empty){display:block;margin:-7px 0 14px;color:var(--bad)}
+.account .feedback.match{color:#70dca1}
+.account input[aria-invalid=true]{border-color:var(--bad)}
 progress{accent-color:var(--accent);width:100%}
+.session-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;max-width:840px;margin:clamp(38px,12vh,128px) auto}
+.session-option{display:flex;flex-direction:column;padding:clamp(24px,3vw,36px);background:var(--panel);border:1px solid var(--border);border-radius:20px}
+.session-art{display:grid;place-items:center;position:relative;margin-bottom:24px;height:140px}
+.session-art:before{content:"";position:absolute;inset:0;background:radial-gradient(#e9b94959 1px,transparent 1.5px) center/14px 14px;mask-image:radial-gradient(ellipse,#000 10%,transparent 72%)}
+.session-art svg{height:112px;position:relative}
+.session-option h2{font-size:30px;margin:0;color:var(--ink)}
+.session-option p{font-size:16px;margin:10px 0 28px}
+.session-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:auto;padding-top:20px;border-top:1px solid var(--border);font-weight:600;color:var(--accent)}
+.session-foot span:last-child{display:grid;place-items:center;background:var(--soft);border-radius:50%;width:36px;height:36px;font:24px/1 system-ui}
+.session-option:is(:hover,:focus-visible){border-color:var(--accent)}
+.session-option:is(:hover,:focus-visible) .session-foot span:last-child{background:var(--accent);color:var(--bg)}
+@media(prefers-reduced-motion:no-preference){
+  .session-option{transition:border-color .16s,transform .16s}
+  .session-option:hover{transform:translateY(-3px)}
+}
+@media(max-width:640px){
+  .session-options{grid-template-columns:1fr;gap:16px;margin:20px auto}
+  .session-option{display:block;padding:20px}
+  .session-art{float:right;width:78px;height:62px;margin:0 0 4px 12px}
+  .session-art svg{height:54px}
+  .session-option h2{font-size:24px}
+  .session-option p{font-size:15px;margin:6px 0 16px}
+  .session-foot{clear:both;padding-top:12px}
+}
 @media(max-width:900px){header{gap:16px;justify-content:space-between}nav{order:3;flex:auto;width:100%;gap:14px}nav:last-child{justify-content:start}}
 @media(max-width:600px){main{margin:24px auto;padding:0 14px 30px}.grid{grid-template-columns:1fr}.card,.stats>div{padding:14px}.stats{gap:6px}.stats strong{font-size:clamp(15px,4.4vw,24px);overflow-wrap:anywhere}.stats>div{padding:10px}header{padding:14px}.username{display:none}.brand{font-size:19px}.hero{margin:36px auto}}
 

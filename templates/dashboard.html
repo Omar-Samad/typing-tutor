@@ -1,13 +1,34 @@
 {% extends "base.html" %}
-{% block title %}Dashboard{% endblock %}
+{% block title %}Home{% endblock %}
 {% block content %}
-<div class="eyebrow">Dashboard</div><h1>Welcome, {{ account }}</h1>
-<div class="stats">
-<div><span class="label">Lessons completed</span><strong id="done">—</strong></div>
-<div><span class="label">Course progress</span><strong id="percent">—</strong></div>
-<div><span class="label">Practice tests</span><strong id="tests">—</strong></div></div>
-<div class="grid"><section class="card"><h2>Learning</h2><p id="next">Start with the home row or choose any lesson.</p>
-<div class="row"><a id="resume" class="btn primary" hidden>Resume</a><a class="btn" href="/learning">All lessons</a></div></section>
-<section class="card"><h2>Practice</h2><p>Practice with random words, sentences, paragraphs or stories.</p><a class="btn primary" href="/practice">Set up practice</a></section></div>
+<div class="session-options" role="group" aria-label="Choose a typing session">
+  <a class="session-option" href="/learning" aria-labelledby="lessonsTitle" aria-describedby="done">
+    <div class="session-art" aria-hidden="true">
+      <svg viewBox="0 0 160 104" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M23 28v56q29-6 57 7 28-13 57-7V28" opacity=".45"/>
+        <path fill="var(--soft)" d="M80 82Q58 69 30 75V19Q57 13 80 26q23-13 50-7v56q-28-6-50 7Z"/>
+        <path d="M80 26v56M43 34q12-1 24 4M43 46q12-1 24 4M43 58q8-1 15 2M93 57q12-5 24-4"/>
+        <path fill="currentColor" d="M100 19v23l7-6 7 4V18Z"/>
+      </svg>
+    </div>
+    <h2 id="lessonsTitle">Lessons</h2>
+    <p>Learn finger placement and build accuracy one key at a time.</p>
+    <div class="session-foot"><span id="done">Browse lessons</span><span aria-hidden="true">→</span></div>
+  </a>
+  <a class="session-option" href="/practice" aria-labelledby="practiceTitle">
+    <div class="session-art" aria-hidden="true">
+      <svg viewBox="0 0 160 104" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M32 39h17M17 53h27M26 67h19M37 81h16" opacity=".55"/>
+        <path d="M80 10h18M89 10v11M115 32l7-7m-4-4 8 8"/>
+        <circle cx="89" cy="57" r="36" fill="var(--soft)"/>
+        <path d="M89 30v4M89 80v4M62 57h4M112 57h4M89 57l16-16"/>
+        <circle cx="89" cy="57" r="4" fill="currentColor"/>
+      </svg>
+    </div>
+    <h2 id="practiceTitle">Practice</h2>
+    <p>Set a timer, pick a word count or type a passage at your own pace.</p>
+    <div class="session-foot"><span>Choose a mode</span><span aria-hidden="true">→</span></div>
+  </a>
+</div>
 {% endblock %}
 {% block scripts %}<script type="module" src="/static/js/ui/dashboard.js"></script>{% endblock %}

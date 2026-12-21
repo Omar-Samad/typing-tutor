@@ -5,6 +5,21 @@
 .current:before{content:"";position:absolute;left:-1px;top:0;bottom:0;width:2px;background:var(--accent)}
 #results:focus{outline:none}
 #results .row{margin-top:16px}
+#results summary{color:var(--muted);cursor:pointer;margin-top:14px}
+#results summary:hover{color:var(--accent)}
+.lesson-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-top:22px;padding-top:18px;border-top:1px solid var(--border)}
+.lesson-actions :is(button,a){font-weight:600}
+#previousLesson{margin-right:auto}
+#nextLesson.passed{background:#70dca1;color:#12271c}
+.lesson-actions #restart.failed{background:var(--bad);color:#270d0d}
+.lesson-actions :is(.passed,.failed):hover{filter:brightness(1.1);border-color:var(--ink)}
+@media(max-width:560px){
+  .lesson-actions{gap:6px}
+  .lesson-actions :is(button,a),#allLessons{padding:9px 7px;font-size:13px;text-align:center}
+  .lesson-actions #restart{white-space:nowrap}
+  .lesson-heading{gap:6px}
+  #exercise #mode{letter-spacing:1px}
+}
 @media(max-width:600px){#target{font-size:18px}}
 #settings .row{margin-bottom:18px;gap:8px}
 #settings button[aria-pressed=true]{font-weight:700}
@@ -15,8 +30,8 @@ input[type=checkbox]{width:16px;height:16px;vertical-align:middle}
 #exercise .stats>div{padding:14px 20px}
 #exercise .stats strong{margin-top:2px}
 #exercise #tip{margin:6px 0}
-.running #settings,.running #instructions,.running #tip{display:none}
-.running #exercise h1{font-size:24px}
+#exercise:not([data-lesson=""]) #instructions{font-size:17px;color:var(--ink);margin:18px 0}
+#exercise:not([data-lesson=""]) #target{height:clamp(125px,24vh,280px)}
 @media(max-height:900px){
   body:has(#exercise) main{margin-top:18px}
   #exercise .card{padding:16px}
@@ -35,4 +50,28 @@ input[type=checkbox]{width:16px;height:16px;vertical-align:middle}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
 #exercise #target{height:clamp(180px,31vh,400px)}
 .running #exercise #target{height:clamp(200px,42vh,540px)}
-#completion{margin:12px 0;color:var(--accent)}
+#exercise #settings{border-bottom:1px solid var(--border);padding-bottom:6px;margin-bottom:12px}
+#exercise #settings .modes{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;padding:5px;border-radius:12px;background:var(--bg);margin:0 0 14px}
+#settings .modes button,#settings #sizes button{background:transparent;color:var(--muted)}
+#settings .modes button[aria-pressed=true]{background:var(--accent);color:var(--bg)}
+#settings #sizes button[aria-pressed=true]{background:var(--soft);color:var(--accent)}
+#exercise #settings #sizes{gap:4px}
+#exercise #settings .options{gap:14px 22px}
+#settings .options label,#pick{color:var(--muted);font-size:14px}
+#exercise #settings #flags{gap:14px;margin:0}
+#settings select{margin-left:4px;max-width:95%}
+#exercise[data-lesson=""] :is(#target,#results){height:clamp(160px,28vh,340px)}
+#exercise #play.timed :is(#target,#results){height:var(--timed-height)}
+#exercise #play.timed #target{overflow:hidden;padding-block:6px;min-height:0}
+.practice-results{display:flex;flex-direction:column;justify-content:safe center;overflow:auto}
+#exercise .practice-results .stats{margin:0}
+#exercise .practice-results .stats strong{color:var(--accent)}
+.practice-results:not([hidden]) ~ #tip{visibility:hidden}
+@media(max-width:600px){
+  #exercise #settings #sizes button{padding:7px 8px}
+  #exercise #settings .modes button{padding-inline:4px}
+  #exercise #settings .options{gap:10px}
+}
+
+.practice-counter{color:var(--accent);font-weight:650;font-size:20px;font-variant-numeric:tabular-nums;margin:4px 6px 8px}
+#exercise .practice-results [role=status]:not(:empty){margin-top:12px}

@@ -44,7 +44,7 @@ class DatabaseTests(unittest.TestCase):
         init_db()
         self.user()
         init_db()
-        self.assertEqual(self.db.execute("PRAGMA user_version").fetchone()[0], 2)
+        self.assertEqual(self.db.execute("PRAGMA user_version").fetchone()[0], 3)
         row = self.db.execute("SELECT * FROM users").fetchone()
         self.assertEqual(row["username"], "demo")
         self.assertTrue(row["created_at"].endswith("Z"))
@@ -60,7 +60,7 @@ class DatabaseTests(unittest.TestCase):
 
     def test_reject_unknown_or_incomplete_schema(self):
         self.db.execute("CREATE TABLE legacy (value TEXT)")
-        for version in (0, 1, 2):
+        for version in (0, 1, 2, 3):
             self.db.execute(f"PRAGMA user_version = {version}")
             with self.assertRaises(RuntimeError):
                 init_db()

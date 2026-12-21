@@ -32,7 +32,7 @@ def valid_config(config):
     if kind == "words":
         return (mode != "passage" and config.get("content_id") is None
                 and all(type(config[k]) is bool for k in ("numbers", "punctuation")))
-    return (mode != "words" and valid_id(kind, config["content_id"])
+    return (valid_id(kind, config["content_id"])
             and config["numbers"] is None and config["punctuation"] is None)
 
 
@@ -78,7 +78,7 @@ def parse_filters(args):
             continue
         if "content_id" in filters and (not authored or not valid_id(kind, filters["content_id"])):
             continue
-        for mode in ("time", "passage" if authored else "words"):
+        for mode in (("time", "words", "passage") if authored else ("time", "words")):
             if filters.get("mode", mode) != mode:
                 continue
             if "amount" in filters:

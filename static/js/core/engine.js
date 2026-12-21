@@ -3,6 +3,35 @@ import { calculateStats } from "./scoring.js";
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
+const passageIds = {
+  sentences: /^sentence-[0-9]{4}$/,
+  paragraphs: /^paragraph-[0-9]{3}$/,
+  stories: /^story-[0-9]{3}$/,
+};
+function validatePractice(p, text, words) {
+  if (!("content_type" in p)) {
+    if (text !== "") throw new RangeError("Practice requires generated text");
+    return;
+  }
+  if (Object.keys(p).length !== 8 || !["easy","medium","hard"].includes(p.difficulty) ||
+      typeof p.content_revision !== "string" || !/^[a-f0-9]{64}$/.test(p.content_revision)) {
+    throw new RangeError("Invalid practice metadata");
+  }
+  if (p.content_type === "words") {
+    if (p.content_id !== null || text !== "") throw new RangeError("Invalid word pool");
+    return;
+  }
+  const timed = p.mode === "time" && Number.isInteger(p.amount) && p.amount >= 5 && p.amount <= 3600;
+  const finite = (p.mode === "passage" && p.amount === null) ||
+    (p.mode === "words" && Number.isInteger(p.amount) && p.amount >= 1 && p.amount <= 1000);
+  if ((!timed && !finite) || p.numbers !== null || p.punctuation !== null ||
+      typeof p.content_type !== "string" || !Object.hasOwn(passageIds,p.content_type) ||
+      typeof p.content_id !== "string" || !passageIds[p.content_type].test(p.content_id) ||
+      !Number(p.content_id.split("-")[1]) || words.length || !/^[ -~]+$/.test(text)) {
+    throw new RangeError("Invalid authored practice");
+  }
+}
+
 function validate({ result_id, activity, lesson_id, practice, parent_result_id, text, words, seed }) {
   if ((parent_result_id !== null && typeof parent_result_id !== "string") ||
       (lesson_id !== null && typeof lesson_id !== "number") ||
@@ -24,7 +53,7 @@ function validate({ result_id, activity, lesson_id, practice, parent_result_id, 
     if (!practice || typeof practice !== "object" || Array.isArray(practice)) {
       throw new TypeError("Expected a practice settings object");
     }
-    if (text !== "") throw new RangeError("Practice requires generated text");
+    validatePractice(practice, text, words);
   } else if (practice !== null || words.length || !/^[ -~]+$/.test(text)) {
     throw new RangeError("Expected a printable fixed exercise");
   }
@@ -36,6 +65,12 @@ export function createEngine(config) {
   const practice = config.practice && Object.freeze({ ...config.practice });
   const duration = practice?.mode === "time" ? practice.amount * 1000 : null;
   let { text, seed } = config;
+  const passage = practice && text;
+  if (passage && practice.mode === "words") {
+    const tokens = passage.split(" ");
+    text = Array.from({length:practice.amount}, (_,i)=>tokens[i % tokens.length]).join(" ");
+  }
+  const jumps = [];
   let words = [...config.words];
   let typed = "";
   let status = "ready";
@@ -48,12 +83,25 @@ export function createEngine(config) {
   const counts = { final_correct: 0, final_incorrect: 0, correct_attempts: 0, incorrect_attempts: 0 };
 
   function appendChunk() {
-    const chunk = generatePractice(practice, words, seed);
+    const {mode, amount, numbers, punctuation} = practice;
+    const chunk = generatePractice(practice.content_type ? {mode, amount, numbers, punctuation} : practice, words, seed);
     text += (text ? " " : "") + chunk.text;
     seed = chunk.seed;
     remainingWords += 50;
   }
-  if (practice) appendChunk();
+  if (practice && !passage) appendChunk();
+
+  function ensureAhead(characters) {
+    if (duration !== null && (status === "ready" || status === "running") &&
+        Number.isSafeInteger(characters) && characters > 0) {
+      const end = typed.length + Math.min(characters, 64000);
+      while (text.length < end) {
+        if (passage) text += " " + passage;
+        else appendChunk();
+      }
+    }
+    return getState();
+  }
 
   function getState() {
     return Object.freeze({
@@ -88,7 +136,10 @@ export function createEngine(config) {
     counts[correct ? "final_correct" : "final_incorrect"]++;
     typed += key;
     if (duration !== null) {
-      if (expected === " " && --remainingWords < 10) appendChunk();
+      if (passage) {
+        // Keep the next copy visible before the cursor reaches the separator.
+        if (text.length - typed.length < Math.min(32, passage.length)) text += " " + passage;
+      } else if (expected === " " && --remainingWords < 10) appendChunk();
     } else if (typed.length === text.length) finish();
   }
 
@@ -96,7 +147,7 @@ export function createEngine(config) {
     if (!typed.length) return;
     const expected = text[typed.length - 1];
     counts[typed.at(-1) === expected ? "final_correct" : "final_incorrect"]--;
-    if (duration !== null && expected === " ") remainingWords++;
+    if (duration !== null && !passage && expected === " ") remainingWords++;
     typed = typed.slice(0, -1);
   }
 
@@ -116,13 +167,25 @@ export function createEngine(config) {
       }
     }
     if (action.type === "cancel") status = "cancelled";
-    else if (action.type === "backspace") backspace();
+    else if (action.type === "backspace") {
+      const jump = jumps.at(-1);
+      if (jump && jump.end === typed.length) {
+        jumps.pop();
+        while (typed.length > jump.start) backspace();
+      } else backspace();
+    }
     else if (action.type === "type" && typeof action.key === "string" && /^[ -~]$/.test(action.key)) {
       if (start === null) {
         start = now_ms;
         status = "running";
       }
-      type(action.key);
+      if (practice && action.key === " " && text[typed.length] !== " ") {
+        // Missed letters affect accuracy. A single Backspace undoes the jump.
+        const from = typed.length;
+        while (status === "running" && text[typed.length] !== " ") type(" ");
+        if (status === "running") type(" ");
+        jumps.push({start:from,end:typed.length});
+      } else type(action.key);
     }
     return getState();
   }
@@ -135,5 +198,5 @@ export function createEngine(config) {
     result = null;
   }
 
-  return { getState, dispatch, getResult: () => result, dispose };
+  return { getState, ensureAhead, dispatch, getResult: () => result, dispose };
 }

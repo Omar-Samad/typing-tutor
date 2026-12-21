@@ -47,6 +47,22 @@ class RegistrationTests(unittest.TestCase):
             self.assertEqual(response.json["error"]["code"], "identifier_taken")
         self.assertEqual(get_db().execute("SELECT COUNT(*) FROM users").fetchone()[0], 1)
 
+    def test_field_conflicts_and_availability(self):
+        self.assertEqual(self.post().status_code, 201)
+        both = self.post().json["error"]
+        self.assertEqual(set(both["fields"]), {"username", "email"})
+        url = self.url + "/availability"
+        for field, value in (("username", "DEMO_1"), ("email", "DEMO@example.test")):
+            body = {field: value}
+            self.assertEqual(self.client.post(url, json=body).status_code, 403)
+            checked = self.client.post(url, json=body, headers=self.headers)
+            self.assertEqual(checked.json["data"]["message"], both["fields"][field])
+        for body in ({"username": "new_user"}, {"email": "new@example.test"}):
+            checked = self.client.post(url, json=body, headers=self.headers)
+            self.assertEqual(checked.json["data"]["message"], "")
+        for body in ({}, {"password": "bad"}, {"email": []}, {"username": "!"}):
+            self.assertEqual(self.client.post(url, json=body, headers=self.headers).status_code, 422)
+
     def test_invalid_fields(self):
         for field, value in [
             ("username", "ab"), ("username", True), ("username", "a b"),

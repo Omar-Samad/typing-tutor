@@ -2,8 +2,7 @@
 {% block title %}Leaderboard{% endblock %}
 {% block content %}
 <div class="eyebrow">Local rankings</div><h1>Leaderboard</h1>
-<p>Top 20 on this computer. Each person’s best practice result at 90% accuracy or above counts once per category.</p>
-<label>Show <select id="scope"><option value="current">Practice category</option><option value="legacy">Legacy category</option></select></label>
+<p>The leaderboard shows the top 20 scores in each category. Only each person’s best score counts.</p>
 {% include "settings.html" %}
 <section class="card"><h2 id="category"></h2><div id="ranking" aria-live="polite"></div></section>
 {% endblock %}

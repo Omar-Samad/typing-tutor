@@ -52,9 +52,9 @@ def init_db():
         objects = dict(db.execute(
             "SELECT name, type FROM sqlite_master WHERE name NOT GLOB 'sqlite_*'"
         ))
-        if version == 1:
-            raise RuntimeError("Existing v1 database. Review the backup procedure and run migrate-db.")
-        if version == 2:
+        if version in (1, 2):
+            raise RuntimeError(f"Existing v{version} database. Review the backup procedure and run migrate-db.")
+        if version == 3:
             from .migration import verify_schema
             verify_schema(db, version)
             return
@@ -62,7 +62,7 @@ def init_db():
             raise RuntimeError("Unrecognized SQLite schema. No migration was performed.")
         for statement in schema_statements():
             db.execute(statement)
-        db.execute("PRAGMA user_version = 2")
+        db.execute("PRAGMA user_version = 3")
 
 
 def init_app(app):
@@ -75,15 +75,15 @@ def init_app(app):
             init_db()
         except (RuntimeError, sqlite3.Error, OSError) as exc:
             raise click.ClickException(str(exc)) from exc
-        click.echo("SQLite schema v2 ready.")
+        click.echo("SQLite schema v3 ready.")
 
 
     @app.cli.command("migrate-db")
     def migrate_command():
-        """Back up and migrate a stopped local v1 installation."""
+        """Back up and migrate a stopped local v1 or v2 installation."""
         from .migration import migrate
         try:
             backup = migrate(Path(app.config["DATABASE"]))
         except (RuntimeError, sqlite3.Error, OSError) as exc:
             raise click.ClickException(str(exc)) from exc
-        click.echo(f"Database upgraded. Backup: {backup}" if backup else "Already at v2.")
+        click.echo(f"Database upgraded. Backup: {backup}" if backup else "Already at v3.")

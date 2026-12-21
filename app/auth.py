@@ -1,5 +1,6 @@
 """Account routes and shared API session protection."""
 
+import re
 import secrets
 import sqlite3
 
@@ -9,7 +10,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from .config import local_secret
 from .database import get_db, transaction
-from .registration import InvalidField, validate_registration
+from .registration import InvalidField, validate_registration, valid_email
 
 api = Blueprint("api", __name__, url_prefix="/api/v1")
 auth = Blueprint("auth", __name__)
@@ -41,7 +42,7 @@ def storage_error(exc):
 
 @api.before_request
 def protect_api():
-    if get_db().execute("PRAGMA user_version").fetchone()[0] != 2:
+    if get_db().execute("PRAGMA user_version").fetchone()[0] != 3:
         return error(503, "storage_unavailable", "Database initialization or upgrade required.")
     g.user = None
     if "user_id" in session:
@@ -51,7 +52,8 @@ def protect_api():
         ).fetchone()
         if g.user is None:
             session.clear()
-    if request.endpoint not in {"api.auth.session_info", "api.auth.register", "api.auth.login"}:
+    if request.endpoint not in {"api.auth.session_info", "api.auth.register", "api.auth.login",
+                                "api.auth.availability"}:
         if g.user is None:
             return error(401, "login_required", "Sign in to continue.")
     if request.args and request.endpoint not in {
@@ -125,6 +127,33 @@ def logout():
     return session_info()
 
 
+def taken_fields(db, username=None, email=None):
+    row = db.execute(
+        "SELECT EXISTS(SELECT 1 FROM users WHERE username=?), "
+        "EXISTS(SELECT 1 FROM users WHERE email=?)", (username, email)
+    ).fetchone()
+    messages = {}
+    if row[0]:
+        messages["username"] = "This username is already taken."
+    if row[1]:
+        messages["email"] = "This email is already registered."
+    return messages
+
+
+@auth.post("/register/availability")
+def availability():
+    data = g.body
+    if not isinstance(data, dict) or len(data) != 1 or not set(data) <= {"username", "email"}:
+        return error(422, "invalid_field", "Check one username or email.")
+    field, value = next(iter(data.items()))
+    value = value.strip() if isinstance(value, str) else ""
+    if not value.isascii() or not (valid_email(value.lower()) if field == "email"
+                                   else re.fullmatch(r"[a-zA-Z0-9_]{3,32}", value)):
+        return error(422, "invalid_field", "Enter a valid username or email.", field)
+    messages = taken_fields(get_db(), **{field: value.lower()})
+    return {"data": {"message": messages.get(field, "")}}
+
+
 @auth.post("/register")
 def register():
     if "user_id" in session:
@@ -144,7 +173,9 @@ def register():
                 (name, username, email, password_hash),
             )
             if not row.rowcount:
-                return error(409, "identifier_taken", "Username or email is already in use.")
+                fields = taken_fields(db, username, email)
+                return {"error": {"code": "identifier_taken", "field": next(iter(fields)),
+                                  "message": " ".join(fields.values()), "fields": fields}}, 409
     except (sqlite3.Error, OSError):
         return error(503, "storage_unavailable", "Unable to save the account. Try again later.")
     return {"data": {"registered": True}}, 201

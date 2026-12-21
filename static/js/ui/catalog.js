@@ -3,7 +3,7 @@ import {api} from "./site.js";
 export function category(p){
   return [p.mode==="passage"?"Passage":p.amount+(p.mode==="time"?" seconds":" words"),
     p.content_type==="words"?"Random words":p.content_type||"Legacy",p.difficulty,p.content_id,
-    p.numbers?"numbers":"",p.punctuation?"punctuation":"",p.content_revision?.slice(0,8)]
+    p.numbers?"numbers":"",p.punctuation?"punctuation":""]
     .filter(Boolean).join(" · ");
 }
 export function params(p){

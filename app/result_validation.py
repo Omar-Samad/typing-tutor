@@ -142,7 +142,12 @@ def validate_result(data, lessons):
 def authored_counts_valid(data, text):
     """Compare the final positions with the selected text, allowing corrections."""
     length = data["target_length"]
-    if data["practice"]["mode"] == "passage":
+    config = data["practice"]
+    if config["mode"] == "words":
+        words = text.split(" ")
+        copies, extra = divmod(config["amount"], len(words))
+        text = " ".join(words * copies + words[:extra])
+    if config["mode"] != "time":
         if length != len(text):
             return False
         expected = Counter(text)
@@ -153,10 +158,24 @@ def authored_counts_valid(data, text):
         if repetitions:
             expected.update({k: n * repetitions for k, n in Counter(cycle).items()})
     keys = data["keys"]
-    if {row["key"] for row in keys} != expected.keys():
+    attempts = Counter({r["key"]: r["correct"] + r["incorrect"] for r in keys})
+    if not attempts >= expected:
         return False
-    # Every final position needs at least one attempt against its expected key.
-    if any(r["correct"] + r["incorrect"] < expected[r["key"]] for r in keys):
-        return False
+    # Backspace can remove a suffix just before timeout. Its attempts remain
+    # in history, but every position up to the furthest key must be reachable.
+    extra = attempts.keys() - expected.keys()
+    if extra:
+        if data["practice"]["mode"] != "time":
+            return False
+        remaining = attempts - expected
+        for char in cycle[remainder:]:
+            if not remaining[char]:
+                return False
+            remaining[char] -= 1
+            extra.discard(char)
+            if not extra:
+                break
+        if extra:
+            return False
     return all(sum(min(expected[r["key"]], r[outcome]) for r in keys) >= data["final_" + outcome]
                for outcome in ("correct", "incorrect"))

@@ -1,6 +1,7 @@
 """Local defaults for the typing tutor."""
 
 import secrets
+import socket
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -23,6 +24,17 @@ def local_secret(instance_path):
 
 HOST = "127.0.0.1"
 PORT = 5000
+
+
+def check_server_port(host=HOST, port=PORT):
+    """Prevent Windows from sharing a Flask listener with an older process."""
+    with socket.socket() as probe:
+        probe.settimeout(1)
+        if probe.connect_ex((host, port)) == 0:
+            raise SystemExit(
+                f"Port {port} is already in use. Check http://{host}:{port}/ "
+                "or stop the existing server before restarting Typing Tutor."
+            )
 
 
 class Config:

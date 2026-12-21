@@ -125,6 +125,27 @@ def run_body(kind="stories", mode="passage", elapsed=5000):
 
 
 class ExpandedResultTests(PracticeCase):
+    def test_timeout_after_backspacing_a_suffix(self):
+        for kind in ("sentences", "paragraphs", "stories"):
+            body = result("Hi,", practice=settings(kind, "time"), elapsed=5000)
+            body.update(target_length=1, final_correct=1, wpm=2.4)
+            self.post(body)
+            self.post(body, 200)
+
+    def test_erased_keys_must_follow_the_timed_prefix(self):
+        for text in ("H,", "HiX", "Hi, 2!X"):
+            body = result(text, practice=settings(mode="time"), elapsed=5000)
+            body.update(target_length=1, final_correct=1, wpm=2.4)
+            self.post(body, 422)
+
+    def test_authored_word_limits(self):
+        for kind in ("stories", "paragraphs", "sentences"):
+            config = settings(kind, "words") | {"amount": 3}
+            self.post(result("Hi, 2! Hi,", practice=config))
+            self.post(result("Hi, 2!", practice=config), 422)
+            self.post(result("Hi,", practice=config | {"amount": 1}))
+            self.assertEqual(len(self.get("history?mode=words&amount=3&content_type="+kind)["items"]), 1)
+
     def test_all_eight(self):
         for kind in COLLECTIONS:
             for mode in ("time", "words" if kind == "words" else "passage"):

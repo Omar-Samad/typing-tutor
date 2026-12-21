@@ -13,6 +13,75 @@ const timed = {
 };
 const type = (engine, key, now = 0) => engine.dispatch({ type: "type", key }, now);
 
+const authored = {
+  ...timed, text: "Go!", words: [],
+  practice: {mode:"time", amount:5, numbers:null, punctuation:null,
+    content_type:"sentences", content_id:"sentence-0001", difficulty:"medium",
+    content_revision:"a".repeat(64)},
+};
+test("preloading timed rows preserves the sequence and leaves the timer idle", () => {
+  for(const config of [timed,authored]){
+    const engine=createEngine(config);
+    const first=engine.getState();
+    const ready=engine.ensureAhead(1200);
+    assert.ok(ready.text.startsWith(first.text) && ready.text.length>=1200);
+    assert.equal(ready.status,"ready");
+    assert.equal(ready.remaining_ms,first.remaining_ms);
+    assert.equal(engine.ensureAhead(1200).text,ready.text);
+  }
+});
+test("timed text repeats with one space, accepts corrections and stops at deadline", () => {
+  const engine=createEngine(authored);
+  assert.equal(engine.dispatch({type:"tick"},900).remaining_ms,5000);
+  for(const key of "Go! Go! ") type(engine,key,1000);
+  engine.dispatch({type:"backspace"},5999);
+  assert.equal(type(engine," ",6000).status,"completed");
+  const result=engine.getResult();
+  assert.equal(result.elapsed_ms,5000);
+  assert.equal(result.target_length,7);
+  assert.equal(result.total_attempts,8);
+  assert.equal(result.final_correct,7);
+  assert.deepEqual(result.practice,authored.practice);
+});
+test("native passages finish once and preserve the practice category", () => {
+  const practice={...authored.practice,mode:"passage",amount:null};
+  const engine=createEngine({...authored,practice});
+  type(engine,"G");type(engine,"o");type(engine,"!",1500);
+  const result=engine.getResult();
+  assert.equal(result.elapsed_ms,1500);
+  assert.equal(result.activity,"practice");
+  assert.equal(result.lesson_id,null);
+  assert.equal(result.passed,null);
+  assert.deepEqual(result.practice,practice);
+});
+test("authored text rejects incompatible settings", () => {
+  for(const change of [{mode:"words",amount:1001},{amount:4},{numbers:true},{difficulty:"expert"},{content_id:"story-001"}]){
+    assert.throws(()=>createEngine({...authored,practice:{...authored.practice,...change}}),RangeError);
+  }
+});
+
+test("Words repeats authored content in order and Space advances to a word boundary",()=>{
+  const practice={...authored.practice,mode:"words",amount:3};
+  const engine=createEngine({...authored,practice,text:"Boat trip."});
+  assert.equal(engine.getState().text,"Boat trip. Boat");
+  type(engine,"B");
+  const jump=type(engine," ");
+  assert.equal(jump.cursor,5);
+  assert.equal(jump.expected_key,"t");
+  assert.equal(jump.stats.final_incorrect,3);
+  assert.equal(engine.dispatch({type:"backspace"},1).cursor,1);
+  for(const key of "oat trip. Boat") type(engine,key,2000);
+  assert.equal(engine.getResult().final_incorrect,0);
+  assert.equal(engine.getResult().incorrect_attempts,3);
+});
+
+test("early Space in timed practice crosses the repeated text boundary",()=>{
+  const engine=createEngine(authored);
+  type(engine,"G");
+  assert.equal(type(engine," ").expected_key,"G");
+  assert.equal(engine.getState().cursor,4);
+});
+
 test("exact 90% passes without marking the key as weak", () => {
   const engine = createEngine(lesson);
   for (let i = 0; i < 9; i++) type(engine, "f");

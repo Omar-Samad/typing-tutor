@@ -1,4 +1,4 @@
-"""Explicit v1 to v2 upgrade. Never called automatically on application startup."""
+"""Explicit v1 or v2 to v3 upgrade. Never called automatically on application startup."""
 import sqlite3
 from contextlib import closing
 from uuid import uuid4
@@ -21,7 +21,7 @@ def verify_schema(db, version):
     expected = set("id user_id result_id activity lesson_id parent_result_id mode amount numbers "
                    "punctuation elapsed_ms target_length final_correct final_incorrect "
                    "correct_attempts incorrect_attempts passed created_at".split())
-    if version == 2:
+    if version >= 2:
         expected.update(("content_type", "difficulty", "content_id", "content_revision"))
     if columns != expected:
         raise RuntimeError("Unexpected attempt columns.")
@@ -60,11 +60,11 @@ def migrate(path):
     with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=rw", uri=True, isolation_level=None)) as db:
         db.execute("PRAGMA foreign_keys=ON")
         version = db.execute("PRAGMA user_version").fetchone()[0]
-        if version not in (1, 2):
+        if version not in (1, 2, 3):
             raise RuntimeError("Unknown database version.")
         verify_schema(db, version)
         integrity(db)
-        if version == 2:
+        if version == 3:
             return None
         objects = dict(db.execute(
             "SELECT name,type FROM sqlite_master WHERE tbl_name='attempts' "
@@ -74,11 +74,11 @@ def migrate(path):
         if db.execute("SELECT 1 FROM sqlite_master WHERE type IN ('view','trigger')").fetchone():
             raise RuntimeError("Review custom views or triggers before migration.")
         before = db.execute("PRAGMA data_version").fetchone()
-        backup = path.with_name(f"{path.name}.v1-{uuid4().hex}.bak")
+        backup = path.with_name(f"{path.name}.v{version}-{uuid4().hex}.bak")
         backup.touch(mode=0o600, exist_ok=False)
         with closing(sqlite3.connect(backup)) as copy:
             db.backup(copy)
-            verify_schema(copy, 1)
+            verify_schema(copy, version)
             integrity(copy)
         db.execute("PRAGMA foreign_keys=OFF")
         try:
@@ -90,9 +90,9 @@ def migrate(path):
                 rebuild(db)
                 if counts != table_counts(db):
                     raise RuntimeError("Row counts changed during migration.")
-                verify_schema(db, 2)
+                verify_schema(db, 3)
                 integrity(db)
-                db.execute("PRAGMA user_version=2")
+                db.execute("PRAGMA user_version=3")
         finally:
             db.execute("PRAGMA foreign_keys=ON")
         return backup
