@@ -2,14 +2,28 @@
 import sqlite3
 import socket
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from run import build_server
+from run import build_server, open_when_ready
 from app.config import check_server_port
 
 
 class ListenerTests(unittest.TestCase):
+    @patch("run.webbrowser.open")
+    @patch("run.HTTPConnection")
+    def test_browser_waits_for_tutor_page(self, connection, launch):
+        response = connection.return_value.getresponse.return_value
+        response.status = 503
+        open_when_ready(5017)
+        launch.assert_not_called()
+        response.status = 200
+        response.read.return_value = b"<title>Typing Tutor</title>"
+        open_when_ready(5017)
+        launch.assert_called_once_with("http://127.0.0.1:5017/")
+        connection.return_value.close.assert_called()
+
     def test_duplicate_listener_is_rejected(self):
         with socket.socket() as listener:
             listener.bind(("127.0.0.1", 0))

@@ -1,0 +1,11 @@
+1. Stop the existing Typing Tutor server using Ctrl+C.
+2. Go to your Desktop.
+3. Right-click typing-tutor-final.zip.
+4. Select Extract All.
+5. Extract it into a new folder named Testing Project.
+6. Disconnect your internet to verify offline installation.
+7. Open the extracted typing-tutor folder.
+8. Double-click setup.bat and wait for the success message.
+9. Double-click start.bat.
+
+The browser should automatically open the application.

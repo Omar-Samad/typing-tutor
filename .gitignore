@@ -4,6 +4,8 @@
 /typing-tutor-master-prompt.md
 /development-guide*.zip
 /typing-tutor-development-kit*.zip
+/wheels/
+/typing-tutor-final.zip
 
 # Flask instance data and local secrets
 /instance/
